@@ -1,3 +1,4 @@
+import {loadPlayers} from './players.js?v=1'
 import {createClient} from './supabase.js?v=2.120.1'
 import {key,url} from './project.js?v=49968e0-1'
 const client=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:true,detectSessionInUrl:false}})
@@ -19,7 +20,7 @@ function reset(message=''){
  member=null
  el('dashboard').hidden=true
  el('login').hidden=false
- for(const id of ['stafflist','links','who','identity','email','last','gallery','role'])el(id).replaceChildren()
+ for(const id of ['players','stafflist','links','who','identity','email','last','gallery','role'])el(id).replaceChildren()
  el('team').open=false
  el('staff').reset()
  el('login').reset()
@@ -67,7 +68,7 @@ async function render(){
  if(!member)return
  const n=++version
  const owner=member.role==='owner'
- const key=location.hash.slice(1)
+ const key=location.hash.slice(1).split('/')[0]
  const view=Object.hasOwn(pages,key)&&(owner||key!=='staff')?key:'home'
  el('title').textContent=pages[view][0]
  el('links').innerHTML=Object.entries(pages).filter(([id])=>owner||id!=='staff').map(([id,[label]])=>
@@ -83,6 +84,8 @@ async function render(){
  el('stafflist').replaceChildren()
  el('gallery').replaceChildren()
  el('status').textContent='Доступ подтверждён'
+ await loadPlayers(client,view,()=>n===version)
+ if(n!==version)return
  if(view==='banners'){
   el('status').textContent='Опубликованные изображения'
   for(const name of ['banner-1.webp','banner-2.webp']){
@@ -153,7 +156,9 @@ async function check(refresh=false){
 window.onhashchange=render
 el('logout').onclick=()=>leave()
 el('refresh').onclick=()=>check(true)
-setInterval(()=>{if(!document.hidden)check()},30000)
+setInterval(()=>{
+ if(!document.hidden)check(location.hash===''||location.hash==='#home')
+},30000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 reset()

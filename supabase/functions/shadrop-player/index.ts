@@ -1,0 +1,38 @@
+import { createClient } from "npm:@supabase/supabase-js@2.120.1"
+const headers={"Access-Control-Allow-Origin":"https://orsplay.github.io","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"content-type, apikey","Cache-Control":"no-store"}
+const reply=(body:unknown,status=200)=>Response.json(body,{status,headers})
+const bot="8248925783"
+const bytes=new TextEncoder()
+const pk="e7bf03a2fa4602af4580703d88dda5bb59f32ed8b02a56c187fe7d34caed242d"
+const key=crypto.subtle.importKey("raw",Uint8Array.from(pk.match(/../g)!,x=>parseInt(x,16)),"Ed25519",false,["verify"])
+async function validate(raw:string){
+ if(typeof raw!=="string"||raw.length>16384)throw Error()
+ const params=new URLSearchParams(raw)
+ if(new Set(params.keys()).size!==Array.from(params.keys()).length)throw Error()
+ const signature=params.get("signature")!
+ const issued=Number(params.get("auth_date"))
+ const now=Date.now()/1000
+ if(!Number.isSafeInteger(issued)||issued>now+60||issued<now-900||!signature)throw Error()
+ params.delete("signature")
+ params.delete("hash")
+ params.sort()
+ const data=bytes.encode(bot+":WebAppData\n"+Array.from(params,([k,v])=>k+"="+v).join("\n"))
+ const sig=Uint8Array.from(atob(signature.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0))
+ if(!await crypto.subtle.verify("Ed25519",await key,sig,data))throw Error()
+ const u=JSON.parse(params.get("user")!)
+ if(!Number.isSafeInteger(u.id)||u.id<=0||typeof u.first_name!=="string"||u.is_bot)throw Error()
+ const fingerprint=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",data)),b=>b.toString(16).padStart(2,"0")).join("")
+ return {tid:u.id,uname:u.username||null,fname:u.first_name,photo:u.photo_url?.startsWith("https://")?u.photo_url:null,fingerprint}
+}
+Deno.serve(async req=>{
+ if(req.method==="OPTIONS")return new Response(null,{headers})
+ if(req.method!=="POST")return reply({},405)
+ let input
+ try{input=await validate((await req.json()).init_data)}catch{return reply({error:"telegram_auth"},401)}
+ try{
+  const secret=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS")||"{}").default
+  const db=createClient(Deno.env.get("SUPABASE_URL")!,secret,{auth:{persistSession:false,autoRefreshToken:false}})
+  const {data,error}=await db.rpc("shadrop_launch",input)
+  return error?reply({error:"database"},503):reply(data)
+ }catch{return reply({},503)}
+})

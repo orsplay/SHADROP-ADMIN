@@ -177,3 +177,11 @@ tbody tr:last-child td {border-bottom:0}
 #entry .brand{width:auto}
 #status{max-width:48ch}
 #login output,#staff output{display:block}
+
+#players{display:grid;min-width:0;gap:16px;margin-top:18px;grid-template-columns:minmax(0,1fr)}
+#players main{margin:0}
+#players .card{overflow-wrap:anywhere}
+#players button.player-link{padding:0;text-align:left;background:none;color:var(--gold);border:0}
+#players .card>h2{margin-top:16px}
+#players .scroll{overflow-x:auto}
+#players td button{font-size:14px}
