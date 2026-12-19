@@ -252,3 +252,6 @@ button:disabled{opacity:.55}
 body:has(#login:not([hidden])){background:#0d1017}
 #entry{background:var(--surface);border-color:var(--edge)}
 #entry form{background:transparent}
+
+.thread img{display:block;max-width:100%;margin-top:8px;border-radius:12px}
+.thread button{margin-top:8px}

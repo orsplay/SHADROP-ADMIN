@@ -333,7 +333,7 @@ async function inbox(valid){
     const t=data[0]
     if(!t){el('status').textContent='Заявка не найдена';input.disabled=send.disabled=state.disabled=true;return}
     if(previous!==t.updated_at){
-     const {data:messages,error}=await client.from('shadrop_messages').select('body,created_at,agent').eq('ticket_id',id).order('id',{ascending:false}).limit(1000)
+     const {data:messages,error}=await client.from('shadrop_messages').select('id,body,created_at,agent,has_photo').eq('ticket_id',id).order('id',{ascending:false}).limit(1000)
      if(!valid())return
      if(error)throw error
      content.replaceChildren(node('h2','#'+id+' · '+t.subject))
@@ -346,6 +346,22 @@ async function inbox(valid){
      for(const m of messages.reverse()){
       const msg=node('div',null,m.agent?'mine':'theirs')
       msg.append(node('small',(m.agent?'Поддержка':'Игрок')+' · '+new Date(m.created_at).toLocaleString('ru')),node('div',m.body))
+      if(m.has_photo){
+       const show=makeButton('Открыть фото',async()=>{
+        show.disabled=true
+        try{
+         const {data,error}=await client.from('shadrop_messages').select('photo').eq('id',m.id).single()
+         if(error)throw error
+         const img=node('img')
+         img.alt='Фото к заявке'
+         img.src='data:image/jpeg;base64,'+data.photo
+         await img.decode()
+         show.replaceWith(img)
+         img.scrollIntoView({block:'nearest'})
+        }catch{show.disabled=false;show.textContent='Загрузить ещё раз'}
+       })
+       msg.append(show)
+      }
       thread.append(msg)
      }
      thread.scrollTop=thread.scrollHeight
