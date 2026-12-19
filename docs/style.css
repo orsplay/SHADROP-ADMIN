@@ -255,3 +255,6 @@ body:has(#login:not([hidden])){background:#0d1017}
 
 .thread img{display:block;max-width:100%;margin-top:8px;border-radius:12px}
 .thread button{margin-top:8px}
+
+.thread{scrollbar-width:none}
+.thread::-webkit-scrollbar{display:none;width:0;height:0}

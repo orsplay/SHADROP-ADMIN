@@ -347,7 +347,8 @@ async function inbox(valid){
       const msg=node('div',null,m.agent?'mine':'theirs')
       msg.append(node('small',(m.agent?'Поддержка':'Игрок')+' · '+new Date(m.created_at).toLocaleString('ru')),node('div',m.body))
       if(m.has_photo){
-       const show=makeButton('Открыть фото',async()=>{
+       const show=node('button','Загрузка…')
+       show.onclick=async()=>{
         show.disabled=true
         try{
          const {data,error}=await client.from('shadrop_messages').select('photo').eq('id',m.id).single()
@@ -356,11 +357,13 @@ async function inbox(valid){
          img.alt='Фото к заявке'
          img.src='data:image/jpeg;base64,'+data.photo
          await img.decode()
+         const stick=thread.scrollHeight-thread.scrollTop-thread.clientHeight<60
          show.replaceWith(img)
-         img.scrollIntoView({block:'nearest'})
+         if(stick)thread.scrollTop=thread.scrollHeight
         }catch{show.disabled=false;show.textContent='Загрузить ещё раз'}
-       })
+       }
        msg.append(show)
+       show.onclick()
       }
       thread.append(msg)
      }
