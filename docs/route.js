@@ -1,4 +1,4 @@
-import {loadPlayers} from './players.js?v=wallet3'
+import {loadPlayers} from './players.js?v=round4'
 import {createClient} from './supabase.js?v=2.120.1'
 import {key,url} from './project.js?v=49968e0-1'
 const client=createClient(url,key,{auth:{persistSession:true,storageKey:"shadrop-admin-auth-v1",autoRefreshToken:true,detectSessionInUrl:false}})

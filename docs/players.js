@@ -75,7 +75,7 @@ function fields(kind,items){
  if(kind==='audit')return [['Действие','Детали','Дата'],items.map(e=>[types[e.kind]||e.kind,e.detail,stamp(e.created_at)]),'Действий пока нет']
  if(kind==='tickets')return [['Тема','Статус','Обновлено'],items.map(t=>[button('#'+t.id+' '+t.subject,()=>location.hash='support/'+t.id),({open:'Открыта',closed:'Закрыта',progress:'В работе',waiting:'Ждём игрока'})[t.status],stamp(t.updated_at)]),'Нет обращений']
  if(kind==='gifts')return [['Telegram ID','Подарок','Коллекция','Цена ★','Получен'],items.map(g=>[id(g),g.name,g.collection,g.price,stamp(g.acquired_at)]),'Инвентарь пуст']
- return [['Telegram ID','Операция','Сумма','Дата'],items.map(t=>[id(t),types[t.type]||t.type,balanceLabel(t.amount*(t.currency==="USDT"?2:3)),stamp(t.created_at)]),'Пока нет транзакций']
+ return [['Telegram ID','Операция','Сумма','Дата'],items.map(t=>[id(t),types[t.type]||t.type,balanceLabel(t.amount*(t.currency==="USDT"?2:t.currency==="THIRD"?1:3)),stamp(t.created_at)]),'Пока нет транзакций']
 }
 export async function loadPlayers(client,view,valid,owner,actionForm){
  const root=get('players')
