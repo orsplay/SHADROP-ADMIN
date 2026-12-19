@@ -1,5 +1,5 @@
-import {createClient} from './supabase.js'
-import {key,url} from './project.js'
+import {createClient} from './supabase.js?v=2.120.1'
+import {key,url} from './project.js?v=49968e0-1'
 const client=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:true,detectSessionInUrl:false}})
 const el=id=>document.getElementById(id)
 
@@ -157,3 +157,4 @@ setInterval(()=>{if(!document.hidden)check()},30000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 reset()
+el('login').querySelector('button').disabled=false
