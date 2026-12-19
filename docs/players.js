@@ -1,7 +1,7 @@
 const get=id=>document.getElementById(id)
 const stamp=time=>new Date(time).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})
 const usd=n=>(n/100).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+' $'
-const types={credit:'Начисление',block:'Доступ',gift:'Подарок',status:'Статус заявки',reply:'Ответ',admin_credit:'Начисление',registered:'Регистрация',login:'Вход',deposit:'Пополнение',withdraw:'Вывод',win:'Выигрыш',stake:'Ставка'}
+const types={level_reward:'Награда уровня',sale:'Продажа подарка',credit:'Начисление',block:'Доступ',gift:'Подарок',status:'Статус заявки',reply:'Ответ',admin_credit:'Начисление',registered:'Регистрация',login:'Вход',deposit:'Пополнение',withdraw:'Вывод',win:'Выигрыш',stake:'Ставка'}
 function node(tag,text){
  const x=document.createElement(tag)
  if(text!=null)x.textContent=String(text)
