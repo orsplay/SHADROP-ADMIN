@@ -1,4 +1,4 @@
-import {loadPlayers} from './players.js?v=ops2'
+import {loadPlayers} from './players.js?v=wallet3'
 import {createClient} from './supabase.js?v=2.120.1'
 import {key,url} from './project.js?v=49968e0-1'
 const client=createClient(url,key,{auth:{persistSession:true,storageKey:"shadrop-admin-auth-v1",autoRefreshToken:true,detectSessionInUrl:false}})
@@ -160,28 +160,29 @@ el('staff').onsubmit=async e=>{
  }catch(err){out.textContent=err.message}
  finally{btn.disabled=false}
 }
-async function check(refresh=false){
+async function check(){
  const old=member
  if(!old)return
  try{
   const next=await membership()
   if(old!==member)return
   member=next
-  if(refresh||old.role!==next.role)await render()
+  if(old.role!==next.role)await render()
  }catch(err){if(old===member){if(err.network)reset(err.message);else await leave(err.message)}}
 }
 window.onhashchange=render
 el('logout').onclick=()=>leave()
-el('unit').value=localStorage.getItem('sd.admin.unit')==='XTR'?'XTR':'USDT'
+const savedUnit=localStorage.getItem('sd.admin.unit')
+el('unit').value=['RUB','GRAM','XTR'].includes(savedUnit)?savedUnit:'USD'
 el('unit').onchange=()=>{
  localStorage.setItem('sd.admin.unit',el('unit').value)
  if(member)render()
 }
 setInterval(()=>{
- if(!document.hidden)check(location.hash===''||location.hash==='#home')
+ if(!document.hidden)check()
 },30000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})
-window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+window.addEventListener('pageshow',e=>{if(e.persisted)check()})
 
 client.auth.onAuthStateChange(event=>{
  if(event==='SIGNED_OUT'&&member)reset()

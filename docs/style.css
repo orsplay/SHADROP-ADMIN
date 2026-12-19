@@ -179,7 +179,6 @@ tbody tr:last-child td {border-bottom:0}
 #login output,#staff output{display:block}
 
 #players{display:grid;min-width:0;gap:16px;margin-top:18px;grid-template-columns:minmax(0,1fr)}
-#players main{margin:0}
 #players .card{overflow-wrap:anywhere}
 #players button.player-link{padding:0;text-align:left;background:none;color:var(--gold);border:0}
 #players .card>h2{margin-top:16px}
@@ -194,10 +193,6 @@ tbody tr:last-child td {border-bottom:0}
 .health .on{color:#77ddb2}.health .hold,.danger{color:#ff9797}
 .health span:before{content:'';border-radius:50%;background:currentColor;width:8px;height:8px;box-shadow:0 0 12px currentColor}
 .health p{overflow-wrap:anywhere;flex-basis:100%}
-#players main aside{border-top:2px solid #efc441;background:linear-gradient(130deg,#25262c,#191a1f)}
-#players main aside:nth-child(2){border-color:#a795fd}
-#players main aside:nth-child(3){border-color:#64ceab}
-#players main aside:hover{transform:translateY(-2px)}
 .player-head,.commands{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:20px 0}
 .player-head p{margin:4px 0 0}
 .player-head span{margin-left:auto}
@@ -226,3 +221,18 @@ textarea{width:100%;min-height:84px;resize:vertical;font:inherit;background:#131
 #stafflist td:last-child{white-space:normal;min-width:170px}
 #stafflist button{margin:4px}
 @media(max-width:620px){.facts{grid-template-columns:1fr 1fr}.facts>div{padding:10px}.ticket{display:flex;flex-wrap:wrap;justify-content:space-between}.ticket b{width:100%}.commands button{flex-grow:1}.player-head span{margin:0}.tools{margin:0}.workspace{display:none}}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.metrics>div{position:relative;padding:20px;background:#1a1b1e;border:1px solid var(--edge);border-radius:16px;color:#b9c1cb;font-size:14px}
+.metrics>div:hover{border-color:var(--gold)}
+.metrics b{display:block;color:white;font:600 26px Unbounded;margin-top:12px}
+.metrics .metric:after{content:"↗";position:absolute;right:16px;bottom:15px;color:var(--gold);font-size:20px}
+.player-head .avatar{margin:0}
+.avatar{overflow:hidden;flex-shrink:0;border-radius:50%}
+#players button.player-link{position:relative;padding-left:48px;min-height:40px}
+.player-link .avatar{position:absolute;left:0;top:50%;transform:translateY(-50%);width:38px;height:38px;font-size:15px}
+@media(max-width:680px){
+ .metrics{grid-template-columns:1fr;gap:8px}
+ .metrics>div{display:flex;align-items:center;justify-content:space-between;padding:14px 44px 14px 14px}
+ .metrics b{margin:0;font-size:18px}
+ .facts>div:first-child{grid-column:1/-1}
+}
