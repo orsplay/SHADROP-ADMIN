@@ -167,3 +167,5 @@ tbody tr:last-child td {border-bottom:0}
   button,nav a,aside,input{transition:background-color .15s,border-color .15s,box-shadow .15s}
   aside:hover{box-shadow:0 5px 16px #0003}
 }
+
+#stafflist button{margin-left:8px;padding:7px 10px;font-size:13px}
