@@ -6,3 +6,8 @@
 __pycache__/
 *.pem
 *.key
+
+supabase/.temp/
+supabase/.branches/
+supabase/config.toml
+supabase/config.jsonc
