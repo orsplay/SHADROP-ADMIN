@@ -1,0 +1,198 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SHADROP</title>
+<link rel="stylesheet" href="/admin/assets/style.css"><div id="entry"><div class="brand" aria-label="SHADROP">SHA<span>DROP</span></div><form id="login" hidden method=post><div class="loginTitle"><h2>Рабочий кабинет</h2><p>Войдите с аккаунтом команды SHADROP</p></div><label>Электронная почта<input required type=email name=email placeholder="name@example.com" autocomplete=username maxlength=254></label>
+<label>Пароль<input required type=password name=password placeholder="Введите пароль" maxlength=128 autocomplete="current-password"></label>
+<button>Войти</button><output></output></form>
+
+</div><div id="dashboard" hidden>
+<nav><div class="brand" aria-label="SHADROP">SHA<span>DROP</span></div>
+<div id="links"></div><div id="profile"><span id="who"></span><button id="logout">Выйти</button></div></nav>
+<div id="content">
+<div class="bar"><div class="workspace"><i></i>Рабочий кабинет</div>
+<form id="quick"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="lookup" type="search" aria-label="Найти пользователя" placeholder="Поиск по @username или ID"><kbd>/</kbd></form>
+<div id="role"></div></div>
+<header><div><h1 id="title">Обзор</h1><p id="status" role="status"></p></div><button id="refresh"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg>Обновить</button></header>
+<main data-pages="home"><aside style="--accent:#668cff">Пользователи<b>—</b></aside><aside style="--accent:#bb91ff">Подарки в инвентарях<b>—</b></aside><aside style="--accent:#56ddbe">Транзакции<b>—</b></aside></main>
+<article data-pages="home users"><div class="card"><section><h2>Пользователи</h2><a class="more" data-pages="home" href="#users">Все пользователи →</a><input data-pages="users" type="search" id="search" placeholder="@username или Telegram ID" aria-label="Поиск пользователей"></section>
+<div class="scroll"><table><thead><tr><th>Профиль<th>Демобаланс<th>Подарки<th>Последний вход</thead><tbody id="users"></tbody></table></div>
+</div>
+<div class="card" data-pages="home"><section><h2>Последние операции</h2><a class="more" href="#payments">Все →</a></section><div class="scroll"><table><thead><tr><th>Тип и Telegram ID<th>Сумма и время</thead><tbody id="recent"></tbody></table></div></div></article>
+<div class="card scroll" data-pages="payments gifts"><table><thead><tr id="fields"></tr></thead><tbody id="records"></tbody></table></div>
+<div data-pages="users payments gifts" style="margin-top:16px"><footer><button id="prev">← Назад</button><span id="num"></span><button id="next">Далее →</button></footer></div>
+<div class="card" data-pages="out"><h2>Тестовый режим</h2><p>Сейчас вывод удаляет подарок из демоинвентаря. Заявки на отправку в Telegram пока не создаются.</p></div>
+<div id="gallery" data-pages="banners"></div>
+<div class="card scroll" data-pages="staff"><h2>Доступ к панели</h2><table><thead><tr><th>Электронная почта</th><th>Роль</th></tr></thead><tbody id="stafflist"></tbody></table><p>Сотрудники могут просматривать данные приложения. Только владелец создаёт аккаунты.</p></div>
+<details hidden id="team"><summary>Создать аккаунт сотрудника</summary><form method=post id="staff"><input required type=email name=email placeholder="Электронная почта" autocomplete=username maxlength=254>
+<input required type=password name=password placeholder="Пароль · от 15 символов" minlength=15 maxlength=128 autocomplete="new-password">
+<button>Создать аккаунт</button><output></output></form></details>
+<div class="card" data-pages="settings"><h2>Мой аккаунт</h2><p id="identity" style="overflow-wrap:anywhere"></p><section><label for="clock">Время операций и входов</label><select id="clock"><option value="local">Как на устройстве</option><option value="UTC">UTC</option></select></section><p>Настройка сохраняется в этом браузере.</p></div>
+</div></div><script>
+const el=id=>document.getElementById(id)
+
+const pages={
+ home:['Обзор','M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'],
+ users:['Пользователи','M15 21v-2a6 6 0 0 0-12 0v2 M9 3a4 4 0 1 0 .1 0 M16 4q6 3 0 7 M17 14q5 1 5 7'],
+ payments:['Транзакции','M3 7h18l-5-5 M21 17H3l5 5'],
+ out:['Заявки на вывод','M12 16V3m-5 5 5-5 5 5 M4 14v7h16v-7'],
+ gifts:['Подарки','M3 8h18v5H3z M5 13v8h14v-8 M12 8v13 M12 8Q1 8 6 3Q10 1 12 8Q23 8 18 3Q14 1 12 8'],
+ banners:['Баннеры','M3 4h18v16H3z M3 17l5-5 4 4 4-6 5 7 M8 8h1'],
+ staff:['Сотрудники','M12 2 3 6v6q0 6 9 10 9-4 9-10V6z M8 12l3 3 5-6'],
+ settings:['Настройки','M3 7h5m5 0h8M3 17h9m5 0h4 M8 7a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0 M12 17a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0']
+}
+function icon(k){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+pages[k][1]+'"/></svg>'}
+document.querySelectorAll('aside').forEach((a,i)=>a.insertAdjacentHTML('beforeend','<a class=metric aria-label="Открыть раздел" href=#'+['users','gifts','payments'][i]+'>'+icon(['users','gifts','payments'][i])+'</a>'))
+let view='home'
+async function render(d,n){
+ const owner=!!d.account.owner
+ const key=location.hash.slice(1)
+ view=Object.hasOwn(pages,key)&&(key!=='staff'||owner)?key:'home'
+ el('dashboard').dataset.view=view
+ el('title').textContent=pages[view][0]
+ document.title='SHADROP'
+ const links=el('links')
+ const scroll=links.scrollLeft
+ links.innerHTML=Object.entries(pages).filter(([k])=>owner||k!=='staff').map(([k,[name]])=>
+ (k==='home'?'<small>Навигация</small>':k===(owner?'staff':'settings')?'<small>Управление</small>':'')+
+ '<a href="#'+k+'" '+(view===k?'aria-current="page"':'')+'>'+icon(k)+name+'</a>').join('')
+ links.scrollLeft=scroll
+ for(const node of document.querySelectorAll('[data-pages]'))node.hidden=!node.dataset.pages.split(' ').includes(view)
+ el('team').hidden=view!=='staff'
+ el('role').textContent=owner?'Владелец':'Сотрудник'
+ el('identity').textContent=el('who').textContent
+ el('records').replaceChildren()
+ el('gallery').replaceChildren()
+ el('stafflist').replaceChildren()
+ if(!['payments','gifts','staff','banners'].includes(view))return
+ const items=await call('section/'+view+'?page='+page)
+ if(n!==request)return
+ if(view==='staff'){
+ for(const [email,role] of items)row('stafflist',[[email],[role?'Владелец':'Сотрудник']])
+ }else if(view==='banners'){
+ for(const file of items){
+ const figure=document.createElement('div'),img=new Image()
+ figure.className='card'
+ img.src='/admin/assets/'+encodeURIComponent(file)
+ img.alt=file
+ figure.append(img,file)
+ el('gallery').append(figure)
+ }
+ if(!items.length)el('gallery').textContent='Баннеров пока нет'
+ }else{
+ el('fields').innerHTML=(view==='payments'?['Тип','Telegram ID','Сумма','Дата']:['Коллекция','Модель','Telegram ID','Получен']).map(s=>'<th>'+s+'</th>').join('')
+ for(const [a,b,c,t] of items.slice(0,15))row('records',[[a],[b],[c],[date(t)]])
+ if(!items.length)row('records',[['Записей пока нет']])
+ el('next').disabled=items.length<=15
+ }
+}
+el('clock').value=localStorage.sdClock||'local'
+el('clock').onchange=()=>{localStorage.sdClock=el('clock').value;load()}
+let query=''
+el('quick').onsubmit=e=>{
+ e.preventDefault()
+ query=el('lookup').value.trim()
+ el('lookup').value=''
+ if(location.hash==='#users')window.onhashchange()
+ else location.hash='users'
+}
+document.addEventListener('keydown',e=>{
+ if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!el('dashboard').hidden&&!e.target.matches('input,select,textarea')){
+ e.preventDefault()
+ el('lookup').focus()
+ }
+})
+window.onhashchange=()=>{
+ if(el('dashboard').hidden)return
+ page=0
+ el('search').value=query
+ query=''
+ el('team').open=false
+ el('staff').reset()
+ el('staff').querySelector('output').textContent=''
+ load()
+}
+
+function showLogin(){
+ el('dashboard').hidden=true
+ el('login').hidden=false
+ el('staff').reset()
+ el('team').open=false
+}
+async function call(path,body){
+ const r=await fetch('/admin/'+path,{signal:AbortSignal.timeout(10000),...{method:body?'POST':'GET',headers:{'X-Panel':'1','Content-Type':'application/json'},body:JSON.stringify(body)}}).catch(()=>{throw Error("Нет связи с панелью. Запустите ярлык SHADROP Admin и оставьте окно открытым.")})
+ if(r.status===401)showLogin()
+ if(!r.ok){
+ const d=await r.json().catch(()=>({detail:'Сервер недоступен или устарел. Перезапустите SHADROP Admin.'}))
+ throw Error(typeof d.detail==='string'?d.detail:'Ошибка запроса')
+ }
+ return r.json()
+}
+for(const id of ['login','staff']){
+ const form=el(id)
+ form.onsubmit=async e=>{
+ e.preventDefault()
+ const out=form.querySelector('output')
+ const btn=form.querySelector('button')
+ btn.disabled=true
+ out.textContent='Подождите…'
+ try{
+ await call(id,Object.fromEntries(new FormData(form)))
+ form.reset()
+ out.textContent=id==='staff'?'Аккаунт сотрудника создан':''
+ await load()
+ }catch(err){out.textContent=err.message}
+ finally{btn.disabled=false}
+ }
+}
+el('logout').onclick=async()=>{
+ try{await call('logout',{});location.reload()}catch(e){el('status').textContent=e.message}
+}
+let page=0,request=0,timer
+function row(target,values){
+ const tr=el(target).insertRow()
+ for(const [text,sub] of values){
+  const cell=tr.insertCell()
+  cell.textContent=text??'—'
+  if(sub!=null){const small=document.createElement('small');small.textContent=sub;cell.append(small)}
+ }
+}
+function date(s){return s?new Date(s.replace(' ','T')+'Z').toLocaleString('ru',{dateStyle:'short',timeStyle:'short',timeZone:el('clock').value==='UTC'?'UTC':undefined}):'—'}
+async function start(){
+ try{
+ const state=await call('status')
+ if(state.ready)return load()
+ showLogin()
+ el('login').innerHTML='<h2>Первый запуск</h2><p>Аккаунт владельца ещё не создан. На компьютере откройте папку SHADROP → admin panel и дважды нажмите ярлык SHADROP Admin. В открывшемся окне задайте почту и пароль. После этого панель откроется автоматически.</p><button type="button" onclick="location.reload()">Проверить ещё раз</button>'
+ }catch(e){showLogin();el('login').querySelector('output').textContent=e.message}
+}
+async function load(){
+ const n=++request
+ el('prev').disabled=el('next').disabled=true
+ el('status').textContent='Загрузка…'
+ try{
+ const d=await call('api?'+new URLSearchParams({page,q:el('search').value}))
+ if(n!==request)return
+ el('login').hidden=true
+ el('dashboard').hidden=false
+ el('who').textContent=(d.account.owner?'Владелец · ':'Сотрудник · ')+d.account.email
+ 
+ document.querySelectorAll('aside b').forEach((b,i)=>b.textContent=d.totals[i].toLocaleString('ru'))
+ el('users').replaceChildren()
+ el('recent').replaceChildren()
+ for(const u of d.users)row('users',[[u.username?'@'+u.username:u.first_name,u.telegram_id],[u.demo_balance],[u.gifts],[date(u.last_login)]])
+ for(const t of d.recent)row('recent',[[t.type,t.telegram_id],[t.amount,date(t.created_at)]])
+ if(!d.users.length)row('users',[['Никого не найдено']])
+ if(!d.recent.length)row('recent',[['Операций пока нет']])
+ el('prev').disabled=!page
+ el('next').disabled=!d.more
+ el('num').textContent='Страница '+(page+1)
+ await render(d,n)
+ if(n!==request)return
+ el('status').textContent='Данные обновлены в '+new Date().toLocaleTimeString('ru')
+ }catch(e){if(n===request){el('status').textContent=e.message;if(el('dashboard').hidden&&el('login').hidden){showLogin();el('login').querySelector('output').textContent=e.message}}}
+}
+el('refresh').onclick=load
+el('prev').onclick=()=>{page--;load()}
+el('next').onclick=()=>{page++;load()}
+el('search').oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>{page=0;load()},220)}
+start()
+</script></html>
