@@ -46,7 +46,7 @@ details{margin-top:16px}details form{margin-top:18px;max-width:420px}summary{col
 @media(max-width:630px){main,#gallery{grid-template-columns:1fr;gap:9px}aside{padding:15px 16px 15px 58px;display:flex;align-items:center;justify-content:space-between}aside svg{left:12px;top:9px}aside b{font-size:19px;margin:0}.card{padding:15px}header{margin-bottom:16px}#refresh{padding:9px}h1{font-size:18px}input{width:100%}}
 
 :root{--edge:#2b2c31;--dim:#a5a6ae;--gold:#ffcd00}
-body{background:#101113;color:#fafafa}
+body{background:#0d1017;color:#fafafa}
 nav{background:#161719;border-color:var(--edge);padding:30px 16px 22px}
 nav a{color:#babac2;font-weight:500;gap:14px}
 nav small{letter-spacing:1.55px;font-weight:650;color:#8d8e96;font-size:10px}
@@ -56,7 +56,7 @@ nav a[aria-current]:after{content:'';margin-left:auto;background:var(--gold);wid
 button,select{background:#222326;border-color:#35363a}
 button:hover{background:#303135}
 input{background:#141517;border-color:#343539}
-#entry{width:min(420px,92vw);margin:14vh auto;padding:34px;background:#1a1b1e;border:1px solid #303136;border-radius:20px;box-shadow:0 20px 70px #0005}
+#entry{width:min(420px,92vw);margin:14vh auto;padding:34px;background:#161a24;border:1px solid #303136;border-radius:20px;box-shadow:0 20px 70px #0005}
 #entry:has(#login[hidden]){display:none}
 #login{width:100%;margin:0;padding:0;border:none;background:transparent}
 .loginTitle h2{font-size:20px}
@@ -79,7 +79,7 @@ summary,.more,output{color:var(--gold)}
 #quick svg{width:17px}
 kbd{font:12px Onest;border:1px solid #414248;padding:1px 6px;border-radius:5px}
 #role{margin-left:10px;padding:7px 12px;border:1px solid #36373b;border-radius:20px;color:#dedee2;font-size:13px}
-aside,.card,details{background:#1a1b1e;border-color:var(--edge);border-radius:15px}
+aside,.card,details{background:#161a24;border-color:var(--edge);border-radius:15px}
 aside{color:#bcbcc3;position:relative}
 aside:before{display:none}
 aside b{font-weight:550;margin-top:18px}
@@ -117,7 +117,7 @@ body:has(#login:not([hidden])) {
   background:
     radial-gradient(ellipse at 50% 0%,#ffcd0014,transparent 58%),
     linear-gradient(#ffffff04 1px,transparent 1px) center/48px 48px,
-    linear-gradient(90deg,#ffffff04 1px,transparent 1px) center/48px 48px,#101113;
+    linear-gradient(90deg,#ffffff04 1px,transparent 1px) center/48px 48px,#0d1017;
 }
 #entry {
   margin:32px auto;
@@ -199,15 +199,15 @@ tbody tr:last-child td {border-bottom:0}
 .avatar{position:relative;display:grid;place-items:center;border-radius:20px;width:62px;height:62px;background:#ffcd0020;color:var(--gold);font:600 24px Unbounded;overflow:hidden}
 .avatar img{position:absolute;width:100%;height:100%;object-fit:cover}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.facts>div{border:1px solid var(--edge);background:#131416;border-radius:12px;padding:14px}
+.facts>div{border:1px solid var(--edge);background:#10141e;border-radius:12px;padding:14px}
 .facts strong{display:block;padding:7px 0 0;font:650 16px Onest}
 .facts>div:first-child strong{color:#7eeac5}
 section.commands{justify-content:flex-start;margin-bottom:0}
 button.primary,#ops button[aria-pressed=true]{background:var(--gold);color:#171717;font-weight:650}
-dialog{background:#1b1c20;border:1px solid #393a3d;border-radius:20px;padding:26px;width:min(440px,93vw);color:white;overflow-wrap:anywhere}
+dialog{background:#161a24;border:1px solid #393a3d;border-radius:20px;padding:26px;width:min(440px,93vw);color:white;overflow-wrap:anywhere}
 dialog::backdrop{background:#000a;backdrop-filter:blur(4px)}
 dialog p{margin:0}dialog label{display:grid;gap:8px}
-textarea{width:100%;min-height:84px;resize:vertical;font:inherit;background:#131416;border:1px solid #383a40;border-radius:12px;color:white;padding:13px}
+textarea{width:100%;min-height:84px;resize:vertical;font:inherit;background:#10141e;border:1px solid #383a40;border-radius:12px;color:white;padding:13px}
 #ops form button{justify-self:end}
 .ticket{display:grid;grid-template-columns:1fr auto;gap:8px;border:1px solid var(--edge);padding:17px;border-radius:14px;background:#191b20;margin:10px 0;color:#fff;text-decoration:none}
 .ticket:hover{border-color:#ffcd0080}
@@ -222,7 +222,7 @@ textarea{width:100%;min-height:84px;resize:vertical;font:inherit;background:#131
 #stafflist button{margin:4px}
 @media(max-width:620px){.facts{grid-template-columns:1fr 1fr}.facts>div{padding:10px}.ticket{display:flex;flex-wrap:wrap;justify-content:space-between}.ticket b{width:100%}.commands button{flex-grow:1}.player-head span{margin:0}.tools{margin:0}.workspace{display:none}}
 .metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.metrics>div{position:relative;padding:20px;background:#1a1b1e;border:1px solid var(--edge);border-radius:16px;color:#b9c1cb;font-size:14px}
+.metrics>div{position:relative;padding:20px;background:#161a24;border:1px solid var(--edge);border-radius:16px;color:#b9c1cb;font-size:14px}
 .metrics>div:hover{border-color:var(--gold)}
 .metrics b{display:block;color:white;font:600 26px Unbounded;margin-top:12px}
 .metrics .metric:after{content:"↗";position:absolute;right:16px;bottom:15px;color:var(--gold);font-size:20px}
@@ -236,3 +236,19 @@ textarea{width:100%;min-height:84px;resize:vertical;font:inherit;background:#131
  .metrics b{margin:0;font-size:18px}
  .facts>div:first-child{grid-column:1/-1}
 }
+
+/* SHADROP */
+:root{--edge:#252b39;--dim:#989fb3;--gold:#ffcd00;--surface:#161a24}
+body,#entry,#dashboard,#content{background:#0d1017}
+nav,#entry form,aside,.card,details,dialog,.ticket,.metrics>div{background:var(--surface);border-color:var(--edge)}
+#entry input,input,select,textarea,.facts>div,.thread,#quick{background:#0d1017;border-color:#2a3141}
+#links a:hover,#links a[aria-current=page],tbody tr:hover,.thread>div{background:#202635}
+#links a[aria-current=page]{color:var(--gold)}
+#entry button,button:not(.player-link),form button,button.primary,#ops button[aria-pressed=true]{background:#ffcd00;color:#0d1017;border-color:transparent;box-shadow:none;font-weight:700}
+button:not(:disabled):hover{filter:brightness(1.07)}
+button:disabled{opacity:.55}
+.thread .mine{background:#37301a}
+
+body:has(#login:not([hidden])){background:#0d1017}
+#entry{background:var(--surface);border-color:var(--edge)}
+#entry form{background:transparent}
