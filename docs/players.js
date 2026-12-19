@@ -1,6 +1,7 @@
 const get=id=>document.getElementById(id)
 const stamp=time=>new Date(time).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})
-const types={registered:'Регистрация',login:'Вход',deposit:'Пополнение',withdraw:'Вывод',win:'Выигрыш',stake:'Ставка'}
+const usd=n=>(n/100).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+' USDT'
+const types={credit:'Начисление',block:'Доступ',gift:'Подарок',status:'Статус заявки',reply:'Ответ',admin_credit:'Начисление',registered:'Регистрация',login:'Вход',deposit:'Пополнение',withdraw:'Вывод',win:'Выигрыш',stake:'Ставка'}
 function node(tag,text){
  const x=document.createElement(tag)
  if(text!=null)x.textContent=String(text)
@@ -36,33 +37,37 @@ async function result(req){
  return {rows:data,total:count}
 }
 const sources={
- users:['shadrop_players','telegram_id,username,first_name,balance,login_count,last_login,created_at','last_login','Пользователи'],
- payments:['shadrop_transactions','id,telegram_id,type,amount,created_at','id','Транзакции'],
+ users:['shadrop_players','telegram_id,username,first_name,balance,login_count,last_login,created_at,usdt_cents,blocked,block_reason,photo_url','last_login','Пользователи'],
+ payments:['shadrop_transactions','id,telegram_id,type,amount,currency,created_at','id','Транзакции'],
  gifts:['shadrop_inventory','id,telegram_id,name,collection,price,acquired_at','id','Подарки'],
+ audit:['shadrop_actions','telegram_id,kind,detail,created_at','created_at','Действия команды'],
+ tickets:['shadrop_tickets','id,subject,status,updated_at','updated_at','Обращения'],
  events:['shadrop_player_events','id,telegram_id,kind,created_at','id','История входов']
 }
 const openPlayer=id=>{location.hash='users/'+id}
 function profileLink(p){
  const b=button(p.first_name||'Игрок',()=>openPlayer(p.telegram_id))
- b.className='player-link'
+ b.className='player-link';if(p.blocked)b.append(node('small','Заблокирован'))
  b.append(node('small',(p.username?'@'+p.username+' · ':'')+p.telegram_id))
  return b
 }
 function fields(kind,items){
  const id=r=>button(r.telegram_id,()=>openPlayer(r.telegram_id))
- if(kind==='users')return [['Игрок','Баланс ★','Входы','Последний вход'],items.map(p=>[profileLink(p),p.balance,p.login_count,stamp(p.last_login)]),'Пока нет игроков']
+ if(kind==='users')return [['Игрок','Баланс','Входы','Последний вход'],items.map(p=>[profileLink(p),get('unit').value==='USDT'?usd(p.usdt_cents):p.balance+' ★',p.login_count,stamp(p.last_login)]),'Пока нет игроков']
+ if(kind==='audit')return [['Действие','Детали','Дата'],items.map(e=>[types[e.kind]||e.kind,e.detail,stamp(e.created_at)]),'Действий пока нет']
+ if(kind==='tickets')return [['Тема','Статус','Обновлено'],items.map(t=>[button('#'+t.id+' '+t.subject,()=>location.hash='support/'+t.id),({open:'Открыта',closed:'Закрыта',progress:'В работе',waiting:'Ждём игрока'})[t.status],stamp(t.updated_at)]),'Нет обращений']
  if(kind==='events')return [['Событие','Дата'],items.map(e=>[types[e.kind]||e.kind,stamp(e.created_at)]),'История входов пуста']
  if(kind==='gifts')return [['Telegram ID','Подарок','Коллекция','Цена ★','Получен'],items.map(g=>[id(g),g.name,g.collection,g.price,stamp(g.acquired_at)]),'Инвентарь пуст']
- return [['Telegram ID','Операция','Сумма ★','Дата'],items.map(t=>[id(t),types[t.type]||t.type,t.amount,stamp(t.created_at)]),'Пока нет транзакций']
+ return [['Telegram ID','Операция','Сумма','Дата'],items.map(t=>[id(t),types[t.type]||t.type,t.currency==="USDT"?usd(t.amount):t.amount+" ★",stamp(t.created_at)]),'Пока нет транзакций']
 }
-export async function loadPlayers(client,view,valid){
+export async function loadPlayers(client,view,valid,owner,actionForm){
  const root=get('players')
  root.replaceChildren()
  root.hidden=!['home','users','payments','gifts'].includes(view)
  if(root.hidden)return
  const selected=view==='users'&&location.hash.match(/^#users\/(\d{1,16})$/)?.[1]
  const status=get('status')
- const error=()=>{if(valid())status.textContent='Не удалось загрузить данные. Нажмите «Обновить».'}
+ const error=()=>{if(valid())status.textContent='Не удалось загрузить данные. Повторите позже.'}
  status.textContent='Загрузка…'
  async function listing(kind,container,uid=null,limit=15){
   const [name,columns,sort,label]=sources[kind]
@@ -124,10 +129,49 @@ export async function loadPlayers(client,view,valid){
    const player=rows[0],info=card()
    info.append(button('← Все игроки',()=>location.hash='users'))
    if(!player){status.textContent='Игрок не найден';return}
-   info.append(node('h2',player.first_name),node('p',(player.username?'@'+player.username+' · ':'')+'ID '+selected),
-    node('p','Регистрация — '+stamp(player.created_at)+' · Последний вход — '+stamp(player.last_login)),
-    node('p','Баланс — '+player.balance+' ★ · Входов — '+player.login_count))
-   await Promise.all(['events','payments','gifts'].map(k=>listing(k,card(),selected,10)))
+   const head=node('div');head.className='player-head'
+   const avatar=node('div',player.first_name.slice(0,1));avatar.className='avatar'
+   if(player.photo_url?.startsWith('https://t.me/')||player.photo_url?.startsWith('https://cdn')&&new URL(player.photo_url).hostname.endsWith('.telegram.org')){
+    const image=node('img');image.referrerPolicy='no-referrer';image.alt='';image.src=player.photo_url;image.onerror=()=>image.remove();avatar.append(image)
+   }
+   const who=node('div')
+   who.append(node('h2',player.first_name),node('p',(player.username?'@'+player.username+' · ':'')+'ID '+selected))
+   head.append(avatar,who,node('span',player.blocked?'Заблокирован':'Активен'))
+   info.append(head)
+   if(player.blocked)info.append(node('p',player.block_reason))
+   const stats=node('div');stats.className='facts'
+   for(const [title,value] of [['Внутренний баланс',usd(player.usdt_cents)],['Звёзды',player.balance+' ★'],['Входы',player.login_count],['Регистрация',stamp(player.created_at)],['Последний вход',stamp(player.last_login)]]){
+    const box=node('div');box.append(node('small',title),node('strong',value));stats.append(box)
+   }
+   info.append(stats)
+   if(owner){
+    const tools=node('section');tools.className='commands'
+    const person=player.first_name+' · ID '+selected
+    const reason='<label>Причина<input required maxlength="240" name="reason"></label>'
+    const credit=button('Начислить USDT',()=>actionForm('Начислить USDT',person,
+     '<label>Сумма на внутренний счёт<input name="amount" required inputmode="decimal" placeholder="0,00"></label>'+reason,
+     data=>{
+      if(!/^\d{1,7}([.,]\d{1,2})?$/.test(data.amount))throw Error('Укажите сумму с точностью до 0,01')
+      const cents=Math.round(Number(data.amount.replace(',','.'))*100)
+      if(cents<1||cents>100000000)throw Error('Сумма от 0,01 до 1 000 000 USDT')
+      if(!confirm('Начислить '+usd(cents)+' · '+person+'?'))return
+      return {action:'credit',player:selected,cents,reason:data.reason}
+     }))
+    credit.className='primary'
+    const gift=button('Выдать подарок',async()=>{
+     try{
+      const {rows}=await result(client.from('shadrop_gift_catalog').select('code,name,price').order('price'))
+      if(!valid())return
+      const form=actionForm('Выдать подарок',person,'<label>В инвентарь SHADROP<select name="code" required></select></label><label>Комментарий<input name="reason" maxlength="240"></label>',data=>({action:'gift',player:selected,...data}))
+      for(const row of rows)form.elements.code.add(new Option(row.name+' · '+row.price+' ★',row.code))
+     }catch{error()}
+    })
+    const label=player.blocked?'Разблокировать':'Заблокировать'
+    const block=button(label,()=>actionForm(label,person,player.blocked?'':reason.replace('Причина','Причина для игрока'),data=>({action:'block',player:selected,blocked:!player.blocked,reason:data.reason||''})))
+    block.className='danger'
+    tools.append(credit,gift,block);info.append(tools)
+   }
+   await Promise.all(['tickets','events','payments','gifts','audit'].map(k=>listing(k,card(),selected,10)))
   }else if(view==='home'){
    const main=node('main')
    root.append(main)

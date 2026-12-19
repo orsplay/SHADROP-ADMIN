@@ -1,9 +1,9 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://reofdidwevzyzxnemwuh.supabase.co; form-action 'none'; base-uri 'none'">
-<script type="module" src="./route.js?v=players1?v=49968e0-1"></script><title>SHADROP</title>
-<link rel="stylesheet" href="./style.css?v=players1?v=49968e0-1"><div id="entry"><div class="brand" aria-label="SHADROP">SHA<span>DROP</span></div><form id="login" method=post><div class="loginTitle"><h2>Рабочий кабинет</h2><p>Войдите с аккаунтом команды SHADROP</p></div><label>Электронная почта<input required type=email name=email placeholder="name@example.com" autocomplete=username maxlength=254></label>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https://t.me https://*.telegram.org; font-src 'self'; connect-src https://reofdidwevzyzxnemwuh.supabase.co; form-action 'none'; base-uri 'none'">
+<script type="module" src="./route.js?v=ops2"></script><title>SHADROP</title>
+<link rel="stylesheet" href="./style.css?v=ops2"><div id="entry"><div class="brand" aria-label="SHADROP">SHA<span>DROP</span></div><form id="login" method=post><div class="loginTitle"><h2>Рабочий кабинет</h2><p>Войдите с аккаунтом команды SHADROP</p></div><label>Электронная почта<input required type=email name=email placeholder="name@example.com" autocomplete=username maxlength=254></label>
 <label>Пароль<input required type=password name=password placeholder="Введите пароль" maxlength=128 autocomplete="current-password"></label>
 <button disabled>Войти</button><output role="status">Подключаем вход… Если сообщение не исчезает, проверьте, разрешён ли JavaScript для этого сайта.</output></form>
 
@@ -12,15 +12,15 @@
 <div id="links"></div><div id="profile"><span id="who"></span><button id="logout">Выйти</button></div></nav>
 <div id="content">
 <div class="bar"><div class="workspace"><i></i>Рабочий кабинет</div>
-<div id="role"></div></div>
-<header><div><h1 id="title">Обзор</h1><p id="status" role="status"></p></div><button id="refresh">Обновить</button></header>
+<div class="tools"><select id="unit" aria-label="Основной баланс"><option value="USDT">USDT</option><option value="XTR">Звёзды</option></select></div><div id="role"></div></div>
+<header><div><h1 id="title">Обзор</h1><p id="status" role="status"></p></div></header>
 <section class="card" data-pages="home"><div><h2>Рабочий кабинет</h2><p id="identity"></p></div><a class="more" href="#settings">Мой аккаунт →</a></section>
-<div id="players" hidden></div>
+<div id="ops" hidden></div><div id="players" hidden></div>
 <div id="gallery" data-pages="banners"></div>
-<div class="card scroll" data-pages="staff"><h2>Доступ к панели</h2><table><thead><tr><th>Электронная почта</th><th>Роль</th><th>Доступ</th></tr></thead><tbody id="stafflist"></tbody></table><p>Сотрудники могут просматривать данные приложения. Только владелец создаёт аккаунты и меняет доступ. При отключении сервер блокирует доступ сотрудника к панели.</p></div>
+<div class="card scroll" data-pages="staff"><h2>Доступ к панели</h2><table><thead><tr><th>Электронная почта</th><th>Роль</th><th>Доступ</th></tr></thead><tbody id="stafflist"></tbody></table><p>Сотрудники могут просматривать данные приложения. Только владелец создаёт аккаунты и меняет доступ. При отключении доступа и смене пароля старые сеансы теряют права.</p></div>
 <details hidden id="team"><summary>Создать аккаунт сотрудника</summary><form method=post id="staff"><input required type=email name=email placeholder="Электронная почта" autocomplete=username maxlength=254>
 <input required type=password name=password placeholder="Пароль · от 15 символов" minlength=15 maxlength=128 autocomplete="new-password">
 <button>Создать аккаунт</button><output></output></form></details>
-<div class="card" data-pages="settings"><h2>Мой аккаунт</h2><p id="email"></p><p id="last"></p><p>После закрытия или обновления вкладки потребуется войти заново.</p></div>
+<div class="card" data-pages="settings"><h2>Мой аккаунт</h2><p id="email"></p><p id="last"></p><p>Вход сохраняется на этом устройстве. На чужом компьютере нажмите «Выйти» после работы.</p></div>
 </div></div>
 <noscript>Для входа включите JavaScript.</noscript></html>

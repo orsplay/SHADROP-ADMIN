@@ -27,12 +27,27 @@ async function validate(raw:string){
 Deno.serve(async req=>{
  if(req.method==="OPTIONS")return new Response(null,{headers})
  if(req.method!=="POST")return reply({},405)
- let input
- try{input=await validate((await req.json()).init_data)}catch{return reply({error:"telegram_auth"},401)}
+ let body,identity=null,session
+ try{
+  body=await req.json()
+  if(body.init_data){
+   identity=await validate(body.init_data)
+   session=crypto.randomUUID()+crypto.randomUUID()
+  } else {
+   session=body.session
+   if(typeof session!=="string"||!/^[a-f0-9-]{72}$/.test(session))throw Error()
+  }
+ }catch{return reply({error:"telegram_auth"},401)}
  try{
   const secret=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS")||"{}").default
   const db=createClient(Deno.env.get("SUPABASE_URL")!,secret,{auth:{persistSession:false,autoRefreshToken:false}})
-  const {data,error}=await db.rpc("shadrop_launch",input)
-  return error?reply({error:"database"},503):reply(data)
+  const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes.encode(session))),b=>b.toString(16).padStart(2,"0")).join("")
+  const {data,error}=await db.rpc("shadrop_player_request",{session_hash:hash,identity_data:identity,cmd:identity?{action:"state"}:body.cmd})
+  if(error){
+   if(error.message==="expired")return reply({},401)
+   if(["slow","limit","closed","ticket"].includes(error.message))return reply({error:error.message},409)
+   return reply({error:"database"},503)
+  }
+  return reply(identity?{...data,session}:data)
  }catch{return reply({},503)}
 })

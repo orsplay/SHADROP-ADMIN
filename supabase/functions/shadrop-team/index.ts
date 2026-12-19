@@ -20,10 +20,29 @@ Deno.serve(async req => {
     const db=createClient(url,key,options)
     const {data:{user},error}=await db.auth.getUser(bearer)
     if(error||!user)return reply({},401)
-    const {data:member,error:lookup}=await db.from("shadrop_staff").select("role,active").eq("user_id",user.id).maybeSingle()
+    const client=createClient(url,Deno.env.get("SUPABASE_ANON_KEY")||JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS")||"{}").default,
+      {...options,global:{headers:{Authorization:"Bearer "+bearer}}})
+    const {data:member,error:lookup}=await client.from("shadrop_staff").select("role,active").eq("user_id",user.id).maybeSingle()
     if(lookup)return reply({},503)
-    if(!member?.active||member.role!=="owner")return reply({},403)
+    if(!member?.active)return reply({},403)
     const input=await req.json().catch(()=>null)
+    const op=input?.action
+    if(member.role!=="owner"&&!["reply","status"].includes(op))return reply({},403)
+    if(["reply","status","maintenance","block","credit","gift"].includes(op)){
+      const {data,error}=await db.rpc("shadrop_admin_action",{actor_id:user.id,cmd:input})
+      if(error)return reply({error:error.message==="closed"?"closed":"invalid"},400)
+      return reply(data)
+    }
+    if(op==="password"){
+      if(typeof input.id!=="string"||typeof input.password!=="string"||input.password.length<15||new TextEncoder().encode(input.password).length>72)return reply({},400)
+      const {data:target,error}=await db.from("shadrop_staff").select("user_id").eq("role","staff").eq("user_id",input.id).maybeSingle()
+      if(error||!target)return reply({},400)
+      const reset=await db.auth.admin.updateUserById(target.user_id,{password:input.password})
+      if(reset.error)return reply({},422)
+      const revoke=await db.from("shadrop_staff").update({valid_after:new Date().toISOString()}).eq("user_id",target.user_id)
+      if(revoke.error)return reply({},503)
+      return reply({ok:true})
+    }
     if(input?.action==="list"){
       const {data:members,error}=await db.from("shadrop_staff").select("user_id,role,active").order("created_at")
       if(error)return reply({},503)
@@ -31,7 +50,7 @@ Deno.serve(async req => {
       for(const m of members){
         const {data,error}=await db.auth.admin.getUserById(m.user_id)
         if(error)return reply({},503)
-        rows.push({...m,email:data.user.email})
+        rows.push({...m,email:data.user.email,last:data.user.last_sign_in_at})
       }
       return reply(rows)
     }
