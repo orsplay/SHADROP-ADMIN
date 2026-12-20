@@ -1,5 +1,5 @@
-import {overview,icon} from './overview.js?v=work1'
-import {loadPlayers} from './players.js?v=work1'
+import {overview,icon} from './overview.js?v=work2'
+import {loadPlayers,portrait} from './players.js?v=work2'
 import {createClient} from './supabase.js?v=2.120.1'
 import {key,url} from './project.js?v=49968e0-1'
 const client=createClient(url,key,{auth:{persistSession:true,storageKey:"shadrop-admin-auth-v1",autoRefreshToken:true,detectSessionInUrl:false}})
@@ -13,7 +13,7 @@ function reset(message=''){
  document.querySelectorAll('dialog').forEach(d=>d.remove())
  el('dashboard').hidden=true
  el('login').hidden=false
- for(const id of ['ops','players','stafflist','links','who','identity','email','last','gallery','role'])el(id).replaceChildren()
+ for(const id of ['my-picture','ops','players','stafflist','links','who','identity','email','last','gallery','role'])el(id).replaceChildren()
  el('team').open=false
  el('staff').reset()
  el('login').reset()
@@ -63,6 +63,7 @@ function staffRow(item){
 }
 async function render(){
  if(!member)return
+ clearInterval(poll)
  const n=++version
  const owner=member.role==='owner'
  const key=location.hash.slice(1).split('/')[0]
@@ -70,7 +71,7 @@ async function render(){
  el('dashboard').dataset.view=view
  el('title').textContent=pages[view]
  el('links').innerHTML=['users','payments','gifts','support','staff','settings'].filter(id=>owner||id!=='staff').map(id=>
- '<a href="#'+id+'" '+(view===id?'aria-current="page"':'')+'>'+icon(id)+pages[id]+'</a>').join('')
+ '<a href="#'+id+'" '+(view===id?'aria-current="page"':'')+'>'+icon(id)+'<span>'+pages[id]+'</span><small>'+({users:'Игроки',payments:'Операции',gifts:'Предметы',staff:'Команда',support:'Чаты'}[id]||pages[id])+'</small>'+'</a>').join('')
  for(const node of document.querySelectorAll('[data-pages]'))node.hidden=!node.dataset.pages.split(' ').includes(view)
  el('team').hidden=view!=='staff'
  if(view!=='staff'){
@@ -117,6 +118,7 @@ async function enter(user){
   member=await membership()
   const role=member.role==='owner'?'Владелец':'Сотрудник'
   el('who').textContent=user.email
+  el('my-picture').replaceChildren(portrait({first_name:user.email.toUpperCase(),photo_url:user.user_metadata?.avatar_url}))
   el('role').textContent=role
   el('identity').textContent=el('email').textContent=role+' · '+user.email
   el('last').textContent='Вход выполнен '+new Date(user.last_sign_in_at).toLocaleString('ru')
@@ -248,24 +250,37 @@ async function settings(owner,valid){
 
 }
 const labels={open:'Открыта',progress:'В работе',waiting:'Ждём игрока',closed:'Закрыта'}
-let filter='active',poll
+let filter='active',poll,chatPage=0
 async function inbox(valid){
  const panel=el('ops')
  panel.hidden=false
  const id=location.hash.match(/^#support\/(\d+)$/)?.[1]
- const top=node('section'),content=node('div')
- panel.append(top,content)
- let busy=false,previous='',page=0
+ const split=node('div',null,'split'),side=node('div',null,'dialogs'),tabs=node('div',null,'tabs'),list=node('div',null,'chatlist')
+ const pane=node('div',null,'conversation'),top=node('div',null,'chatbar'),content=node('div',null,'subject')
+ split.classList.toggle('selected',!!id)
+ side.append(node('h2','Чаты'),tabs,list)
+ split.append(side,pane)
+ panel.append(split)
+ let busy=false,previous='',lastList=''
  const thread=node('div',null,'thread')
  const input=node('textarea'),send=node('button','Отправить','primary'),state=node('select')
+ for(const [key,label] of Object.entries({active:'Активные',closed:'Закрытые',all:'Все'})){
+  const btn=makeButton(label,()=>{
+   filter=key;chatPage=0
+   if(id)location.hash='support'
+   else render()
+  })
+  btn.setAttribute('aria-pressed',String(filter===key))
+  tabs.append(btn)
+ }
  if(!id){
-  for(const [key,label] of Object.entries({active:'Незакрытые',...labels,all:'Все'})){
-   const btn=makeButton(label,()=>{filter=key;render()})
-   btn.setAttribute('aria-pressed',String(filter===key))
-   top.append(btn)
-  }
+  const prompt=node('div',null,'pick-chat')
+  prompt.innerHTML=icon('support')+'Выберите диалог для переписки'
+  pane.append(prompt)
  }else{
-  top.append(makeButton('← Все заявки',()=>location.hash='support'))
+  const back=makeButton('',()=>location.hash='support')
+  back.innerHTML=icon('right');back.className='chat-back';back.setAttribute('aria-label','К чатам')
+  top.append(back,content)
   for(const [key,label] of Object.entries(labels))state.add(new Option(label,key))
   state.setAttribute('aria-label','Статус обращения')
   state.onchange=async()=>{
@@ -289,33 +304,50 @@ async function inbox(valid){
    }catch(err){el('status').textContent=err.message}
    finally{send.disabled=input.disabled}
   }
-  panel.append(thread,form)
+  pane.append(top,thread,form)
  }
  async function update(){
   if(!valid()||document.hidden||busy)return
   busy=true
   try{
-   let q=client.from('shadrop_tickets').select('id,subject,status,telegram_id,updated_at,shadrop_players(first_name,username)').order('updated_at',{ascending:false})
-   if(id)q=q.eq('id',id)
-   else if(filter==='active')q=q.neq('status','closed')
-   else if(filter!=='all')q=q.eq('status',filter)
-   const {data,error}=await q.range(page*30,page*30+30)
+   const fields='id,subject,status,telegram_id,updated_at,shadrop_players(first_name,username,photo_url)'
+   let q=client.from('shadrop_tickets').select(fields+',shadrop_messages(body,agent,has_photo)').order('updated_at',{ascending:false})
+    .order('id',{foreignTable:'shadrop_messages',ascending:false}).limit(1,{foreignTable:'shadrop_messages'})
+   if(filter==='active')q=q.neq('status','closed')
+   else if(filter==='closed')q=q.eq('status','closed')
+   const {data,error}=await q.range(chatPage*30,chatPage*30+30)
    if(!valid())return
    if(error)throw error
-   if(!id){
-    content.replaceChildren()
+   const signature=JSON.stringify(data.map(t=>[t.id,t.updated_at,t.status]))
+   if(signature!==lastList){
+    lastList=signature
+    const scroll=list.scrollTop
+    list.replaceChildren()
     for(const t of data.slice(0,30)){
-     const a=node('a',null,'ticket')
+     const a=node('a',null,'ticket'),p=t.shadrop_players||{},m=t.shadrop_messages?.[0]
      a.href='#support/'+t.id
-     const name=t.shadrop_players?.first_name||'Игрок'
-     a.append(node('small','#'+t.id+' · '+name+' · '+t.telegram_id),node('b',t.subject),node('span',labels[t.status]),node('small',new Date(t.updated_at).toLocaleString('ru')))
-     content.append(a)
+     if(String(t.id)===id)a.setAttribute('aria-current','page')
+     const name=p.first_name||p.username||'Игрок'
+     const date=new Date(t.updated_at)
+     const stamp=date.toDateString()===new Date().toDateString()?date.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'}):date.toLocaleDateString('ru',{day:'numeric',month:'short'})
+     a.append(portrait(p),node('b',name),node('time',stamp),
+      node('p',(m?.agent?'Вы: ':'')+(m?.body||t.subject)),node('em',labels[t.status],t.status))
+     a.title='#'+t.id+' · '+t.subject
+     list.append(a)
     }
-    if(!data.length)content.append(node('p','Нет заявок с таким статусом'))
-    if(page)content.append(makeButton('← Назад',()=>{page--;update()}))
-    if(data.length>30)content.append(makeButton('Далее →',()=>{page++;update()}))
-   }else{
-    const t=data[0]
+    if(!data.length)list.append(node('p','Нет заявок с таким статусом'))
+    if(chatPage)list.append(makeButton('Назад',()=>{chatPage--;update()}))
+    if(data.length>30)list.append(makeButton('Далее',()=>{chatPage++;update()}))
+    list.scrollTop=scroll
+   }
+   if(id){
+    let t=data.find(t=>String(t.id)===id)
+    if(!t){
+     const result=await client.from('shadrop_tickets').select(fields).eq('id',id).maybeSingle()
+     if(!valid())return
+     if(result.error)throw result.error
+     t=result.data
+    }
     if(!t){el('status').textContent='Заявка не найдена';input.disabled=send.disabled=state.disabled=true;return}
     if(previous!==t.updated_at){
      const {data:messages,error}=await client.from('shadrop_messages').select('id,body,created_at,agent,has_photo').eq('ticket_id',id).order('id',{ascending:false}).limit(1000)
@@ -356,7 +388,7 @@ async function inbox(valid){
      previous=t.updated_at
     }
    }
-   el('status').textContent='Обновлено в '+new Date().toLocaleTimeString('ru')
+   el('status').textContent=''
   }catch{if(valid())el('status').textContent='Не удалось загрузить переписку'}finally{busy=false}
  }
  clearInterval(poll)

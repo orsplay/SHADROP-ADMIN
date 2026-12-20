@@ -1,10 +1,10 @@
-import {balanceLabel} from './players.js?v=work1'
+import {balanceLabel} from './players.js?v=work2'
 
 const paths={
  users:'M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2 M12.5 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M16 3.5a4 4 0 0 1 0 7.5 M17 14a6 6 0 0 1 5 6',
- payments:'M3 7h17l-4-4 M21 17H4l4 4',
- gifts:'M3 9h18v4H3z M5 13v8h14v-8 M12 9v12 M12 9C2 9 5 0 9 4l3 5 3-5c4-4 7 5-3 5',
- support:'M3 14v-3a9 9 0 0 1 18 0v5q0 5-6 5h-3 M3 11h4v7H5a2 2 0 0 1-2-2z M21 11h-4v7h3',
+ payments:'M4 8h16l-5-5 M20 16H4l5 5',
+ gifts:'M5 9h14q2 0 2 2t-2 2H5q-2 0-2-2t2-2z M5 13v5q0 3 3 3h8q3 0 3-3v-5 M12 9v12 M12 9C2 9 5 0 9 4l3 5 3-5c4-4 7 5-3 5',
+ support:'M12 3C6 3 2 6 2 11q0 4 4 7l-1 4 6-3c7 0 11-3 11-8S18 3 12 3Z M8 11h.1 M12 11h.1 M16 11h.1',
  staff:'m12 2 8 3v6q0 7-8 11-8-4-8-11V5z M8 11l3 3 5-5',
  settings:'M20 21a8 7 0 0 0-16 0 M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
  withdrawals:'M12 16V3m-5 5 5-5 5 5 M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5',
@@ -14,7 +14,7 @@ const paths={
  right:'m9 6 6 6-6 6',empty:'M3 13l4-9h10l4 9v7H3z M3 13h5l2 3h4l2-3h5'
 }
 export function icon(name){
- return '<svg class="work-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[name]+'"/></svg>'
+ return '<svg class="work-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[name]+'"/></svg>'
 }
 const number=n=>n.toLocaleString('ru-RU')
 function spark(values){
@@ -48,14 +48,26 @@ function graph(box,days){
   caption.textContent=d?d.d.split('-').reverse().join('.')+' · +'+balanceLabel(d.incoming)+' / −'+balanceLabel(d.outgoing):'Зачисления и списания · UTC'
  }
  info()
+ const width=700,step=width/days.length
+ function line(key,color){
+  const ys=days.map(d=>98-d[key]/max*92)
+  let path='M'+step/2+' '+ys[0]
+  ys.forEach((y,i)=>{
+   const x=step*(i+.5)
+   if(i)path+=' C'+(x-step/2)+' '+ys[i-1]+' '+(x-step/2)+' '+y+' '+x+' '+y
+  })
+  return '<defs><linearGradient id="'+key+'" x2="0" y2="1"><stop stop-color="'+color+'" stop-opacity=".22"/><stop offset="1" stop-color="'+color+'" stop-opacity="0"/></linearGradient></defs><path d="'+path+' V102 H'+step/2+' Z" fill="url(#'+key+')"/><path d="'+path+'" stroke="'+color+'" stroke-width="2.4" vector-effect="non-scaling-stroke" fill="none"/>'
+ }
+ group.innerHTML='<svg class="lines" viewBox="0 0 700 104" preserveAspectRatio="none" aria-hidden="true">'+line('outgoing','#8995ff')+line('incoming','#ffcd00')+'</svg>'
  for(const [i,d] of days.entries()){
   const b=document.createElement('button')
   b.className='day'
   b.setAttribute('aria-label',d.d+' зачислено '+balanceLabel(d.incoming)+', списано '+balanceLabel(d.outgoing))
-  b.innerHTML='<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'+[d.incoming,d.outgoing].map((v,j)=>{
-   const h=v?Math.max(1,v/max*95):0
-   return '<rect x="'+(j?53:15)+'" y="'+(100-h)+'" width="32" height="'+h+'" rx="2" fill="'+(j?'#8995ff':'#ffcd00')+'"/>'
-  }).join('')+'</svg><span>'+((days.length===7||i%5===0||i===29)?(days.length===7?d.d.slice(8)+'.'+d.d.slice(5,7):d.d.slice(8)):'')+'</span>'
+  const tick=document.createElement('span')
+  tick.textContent=days.length===7?d.d.slice(8)+'.'+d.d.slice(5,7):i%5===0||i===29?d.d.slice(8):''
+  b.append(tick)
+  b.style.setProperty('--in',(98-d.incoming/max*92)/104*100+'%')
+  b.style.setProperty('--out',(98-d.outgoing/max*92)/104*100+'%')
   b.onfocus=b.onmouseenter=b.onclick=()=>info(d)
   b.onblur=b.onmouseleave=()=>info()
   group.append(b)

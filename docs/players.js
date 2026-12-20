@@ -49,7 +49,7 @@ export function balanceLabel(thirds){
  const [divisor,symbol]={XTR:[3,'★'],RUB:[2,'₽'],GRAM:[300,'GRAM'],USD:[200,'$']}[unit]
  return (thirds/divisor).toLocaleString('ru-RU',{minimumFractionDigits:['USD','RUB'].includes(unit)?2:0,maximumFractionDigits:3})+' '+symbol
 }
-function portrait(p){
+export function portrait(p){
  const avatar=node('span',p.first_name?.slice(0,1)||'?')
  avatar.className='avatar'
  if(/^https:\/\/(t\.me|cdn[0-9]*\.(telegram\.org|telesco\.pe))\//i.test(p.photo_url)){
