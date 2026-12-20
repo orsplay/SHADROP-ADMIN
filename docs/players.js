@@ -1,3 +1,4 @@
+import {payments} from './payments.js?v=profile2'
 const get=id=>document.getElementById(id)
 const stamp=time=>new Date(time).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})
 const usd=n=>(n/100).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+' $'
@@ -44,8 +45,7 @@ const sources={
  tickets:['shadrop_tickets','id,subject,status,updated_at','updated_at','Обращения'],
 }
 const openPlayer=id=>{location.hash='users/'+id}
-export function balanceLabel(thirds){
- const unit=get('unit').value
+export function balanceLabel(thirds,unit=get('unit').value){
  const [divisor,symbol]={XTR:[3,'★'],RUB:[2,'₽'],GRAM:[300,'GRAM'],USD:[200,'$']}[unit]
  return (thirds/divisor).toLocaleString('ru-RU',{minimumFractionDigits:['USD','RUB'].includes(unit)?2:0,maximumFractionDigits:3})+' '+symbol
 }
@@ -185,7 +185,9 @@ export async function loadPlayers(client,view,valid,owner,actionForm){
     block.className='danger'
     tools.append(credit,gift,block);info.append(tools)
    }
-   await Promise.all(['tickets','payments','gifts','audit'].map(k=>listing(k,card(),selected,10)))
+   const activity=card()
+   activity.classList.add('personal')
+   await Promise.all([payments(client,valid,activity,selected,stats),...['gifts','tickets','audit'].map(k=>listing(k,card(),selected,10))])
   }else await listing(view,card())
   if(valid())status.textContent='Обновлено в '+new Date().toLocaleTimeString('ru')
  }catch{error()}

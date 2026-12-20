@@ -1,6 +1,6 @@
-import {payments,dropdown} from './payments.js?v=ledger1'
-import {overview,icon} from './overview.js?v=ledger1'
-import {loadPlayers,portrait} from './players.js?v=ledger1'
+import {payments,dropdown} from './payments.js?v=profile2'
+import {overview,icon} from './overview.js?v=profile2'
+import {loadPlayers,portrait,balanceLabel} from './players.js?v=profile2'
 import {createClient} from './supabase.js?v=2.120.1'
 import {key,url} from './project.js?v=49968e0-1'
 const client=createClient(url,key,{auth:{persistSession:true,storageKey:"shadrop-admin-auth-v1",autoRefreshToken:true,detectSessionInUrl:false}})
@@ -72,7 +72,7 @@ async function render(){
  el('dashboard').dataset.view=view
  el('title').textContent=pages[view]
  el('links').innerHTML=['users','payments','gifts','support','staff','settings'].filter(id=>owner||id!=='staff').map(id=>
- '<a href="#'+id+'" '+(view===id?'aria-current="page"':'')+'>'+icon(id)+'<span>'+pages[id]+'</span><small>'+({users:'Игроки',payments:'Операции',gifts:'Предметы',staff:'Команда',support:'Чаты'}[id]||pages[id])+'</small>'+'</a>').join('')
+ '<a href="#'+id+'" '+(view===id?'aria-current="page"':'')+'>'+navIcon(id)+'<span>'+pages[id]+'</span><small>'+({users:'Игроки',payments:'Операции',gifts:'Предметы',staff:'Команда',support:'Чаты'}[id]||pages[id])+'</small>'+'</a>').join('')
  for(const node of document.querySelectorAll('[data-pages]'))node.hidden=!node.dataset.pages.split(' ').includes(view)
  el('team').hidden=view!=='staff'
  if(view!=='staff'){
@@ -121,6 +121,7 @@ async function render(){
 }
 async function enter(user){
   member=await membership()
+  loadAvatar(member.user_id)
   const role=member.role==='owner'?'Владелец':'Сотрудник'
   el('who').textContent=user.email
   el('my-picture').replaceChildren(portrait({first_name:user.email.toUpperCase(),photo_url:user.user_metadata?.avatar_url}))
@@ -252,7 +253,7 @@ async function settings(owner,valid){
   if(!data.maintenance)f.elements.reason.value=data.notice
  }))
  panel.append(box)
-
+ avatarEditor(panel)
 }
 const labels={open:'Открыта',progress:'В работе',waiting:'Ждём игрока',closed:'Закрыта'}
 let filter='active',poll,chatPage=0
@@ -400,5 +401,99 @@ async function inbox(valid){
  poll=setInterval(()=>{if(valid())update();else clearInterval(poll)},8000)
  await update()
 }
-dropdown(el('unit'))
+currencySheet(el('unit'))
 resume()
+
+function setAvatar(photo){
+ if(!photo?.startsWith('data:image/jpeg;base64,'))return
+ const image=node('img')
+ image.alt='';image.src=photo
+ const avatar=node('span',null,'avatar')
+ avatar.append(image)
+ el('my-picture').replaceChildren(avatar)
+ el('avatar-preview')?.replaceChildren(avatar.cloneNode(true))
+}
+async function loadAvatar(id){
+ const {data}=await client.from('shadrop_staff_avatars').select('photo').eq('user_id',id).maybeSingle()
+ if(member?.user_id===id)setAvatar(data?.photo)
+}
+function avatarEditor(panel){
+ const account=member.user_id
+ const editor=node('div',null,'card avatar-editor'),preview=node('div'),input=node('input'),out=node('output')
+ preview.id='avatar-preview'
+ preview.append(el('my-picture').firstElementChild.cloneNode(true))
+ input.type='file';input.accept='image/jpeg,image/png,image/webp';input.hidden=true
+ const change=makeButton('Изменить фото',()=>input.click())
+ input.onchange=async()=>{
+  const file=input.files[0]
+  if(!file)return
+  input.value=''
+  if(file.size>10*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type)){
+   out.textContent='Выберите JPG, PNG или WebP до 10 МБ';return
+  }
+  change.disabled=true;out.textContent='Сохранение…'
+  try{
+   const img=await createImageBitmap(file),size=Math.min(img.width,img.height)
+   const canvas=node('canvas')
+   canvas.width=canvas.height=224
+   canvas.getContext('2d').drawImage(img,(img.width-size)/2,(img.height-size)/2,size,size,0,0,224,224)
+   img.close()
+   const photo=canvas.toDataURL('image/jpeg',.84)
+   if(member?.user_id!==account)return
+   const {error}=await client.from('shadrop_staff_avatars').upsert({user_id:account,photo})
+   if(error)throw error
+   if(member?.user_id===account)setAvatar(photo)
+   out.textContent='Сохранено'
+  }catch{out.textContent='Не удалось сохранить фото'}
+  finally{change.disabled=false}
+ }
+ editor.append(preview,change,input,out)
+ panel.prepend(editor)
+}
+function navIcon(id){
+ const paths={
+  users:'M8 3a4.5 4.5 0 1 1 0 9 4.5 4.5 0 1 1 0-9M1 21v-2a7 6 0 0 1 14 0v2zM14 4a4 4 0 1 1 0 7 7 7 0 0 0 0-7M15 13q8-1 8 8h-6q1-5-2-8',
+  payments:'M2 6h13V2l7 5.5-7 5.5V9H2zM22 18H9v4l-7-5.5L9 11v4h13z',
+  gifts:'M2 8h9v5H2zm11 0h9v5h-9zM4 14h7v8H4zm9 0h7v8h-7zM12 7C-2 8 8-6 12 5c4-11 14 3 0 2M10 6Q6 1 6 5Q6 6 10 6M14 6Q18 1 18 5Q18 6 14 6',
+  support:'M12 2C-1 2-1 15 5 18l-1 5 7-3C26 21 26 2 12 2M6 10h2v2H6zm5 0h2v2h-2zm5 0h2v2h-2z',
+  staff:'M12 1 21 5v6q0 7-9 12-9-5-9-12V5zM6 12l5 5 7-8-2-2-5 6-3-3z',
+  settings:'M12 2a5 5 0 1 1 0 10 5 5 0 1 1 0-10M3 22v-2a9 7 0 0 1 18 0v2z'
+ }
+ return '<svg class="work-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" stroke="none" d="'+paths[id]+'"/></svg>'
+}
+function currencySheet(select){
+ const trigger=makeButton('',open),sheet=node('dialog'),options=node('div',null,'wc-options')
+ sheet.id='currency-sheet';sheet.setAttribute('aria-label','Выбор валюты')
+ const names={XTR:'Звезды',RUB:'Рубли',GRAM:'GRAM',USD:'Доллары'}
+ const paths={XTR:'star.png',RUB:'rub.svg',GRAM:'gramm.png',USD:'usd.svg'}
+ function picture(key){
+  const img=node('img')
+  img.src='./'+paths[key];img.alt=''
+  return img
+ }
+ function paint(){
+  trigger.replaceChildren(select.selectedOptions[0].textContent,picture(select.value))
+  for(const b of options.children)b.setAttribute('aria-pressed',String(b.value===select.value))
+ }
+ function open(){document.body.append(sheet);sheet.showModal();options.querySelector('[aria-pressed=true]').focus()}
+ select.hidden=true
+ const wrapper=node('div',null,'choice')
+ select.before(wrapper);wrapper.append(select,trigger)
+ trigger.className='choose';trigger.setAttribute('aria-label','Валюта')
+ const close=makeButton('',()=>sheet.close())
+ close.className='sheet-close';close.setAttribute('aria-label','Закрыть')
+ sheet.append(close,node('h2','Выбор валюты'),node('p','За 1 USDT'),options)
+ for(const key of Object.keys(names)){
+  const b=makeButton('',()=>{
+   sheet.close()
+   if(key!==select.value){select.value=key;select.dispatchEvent(new Event('change'))}
+  })
+  b.value=key
+  const i=node('i');i.append(picture(key))
+  b.append(i,node('span',names[key]),node('b',balanceLabel(200,key).split(' ')[0]),node('em'))
+  options.append(b)
+ }
+ sheet.onclick=e=>{if(e.target===sheet&&e.clientY<sheet.getBoundingClientRect().top)sheet.close()}
+ select.addEventListener('change',paint)
+ paint()
+}

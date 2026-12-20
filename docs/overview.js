@@ -1,5 +1,5 @@
-import {details} from './payments.js?v=ledger1'
-import {balanceLabel} from './players.js?v=ledger1'
+import {details} from './payments.js?v=profile2'
+import {balanceLabel} from './players.js?v=profile2'
 
 const paths={
  users:'M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2 M12.5 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M16 3.5a4 4 0 0 1 0 7.5 M17 14a6 6 0 0 1 5 6',
@@ -38,7 +38,7 @@ function metrics(data){
   const value=key==='users'?number(data.users):balanceLabel(data[key])
   let sum=data[key]
   const line=amounts.slice().reverse().map(v=>{const current=sum;sum-=v;return current}).reverse()
-  return '<a class="kpi" title="'+description+'" href="#'+(key==='users'||key==='balance'?'users':'payments')+'"><h2>'+title+icon(key)+'</h2><strong>'+value.replace('★','<img src="./star.png" alt="★">')+'</strong><div><small class="'+(diff>0?'up':diff<0?'down':'')+'">'+label+'</small>'+spark(line)+'</div></a>'
+  return '<a class="kpi" title="'+description+'" href="#'+(key==='users'||key==='balance'?'users':'payments')+'"><h2>'+title+'</h2><strong>'+value.replace('★','<img src="./star.png" alt="★">')+'</strong><div><small class="'+(diff>0?'up':diff<0?'down':'')+'">'+label+'</small>'+spark(line)+'</div></a>'
  }).join('')
 }
 function graph(box,days){
@@ -119,7 +119,7 @@ export async function overview(client,valid,all){
  const {data,error}=await client.rpc('shadrop_overview')
  if(!valid())return
  if(error||!data)throw Error()
- root.innerHTML='<div class="kpis">'+metrics(data)+'</div><div class="work-row"><div class="work-card activity"><div class="work-heading"><h2>'+icon('chart')+'Финансовая активность</h2><select aria-label="Период"><option value="7">7 дней</option><option value="30">30 дней</option></select></div><div class="keys"><span>Зачисления</span><span>Списания</span></div><div class="plot"></div><div class="legend"></div></div><div class="work-card active"><h2>Активные</h2>'+
+ root.innerHTML='<div class="kpis">'+metrics(data)+'</div><div class="work-row"><div class="work-card activity"><div class="work-heading"><h2>'+icon('chart')+'Финансовая активность</h2><select aria-label="Период"><option value="7">7 дней</option><option value="30">30 дней</option></select></div><div class="keys"><span>Пополнения</span><span>Выводы</span></div><div class="plot"></div><div class="legend"></div></div><div class="work-card active"><h2>Активные</h2>'+
  [['withdrawals','Заявки на вывод',data.requests],['support','Обращения поддержки',data.tickets]].map(([key,title,count])=>'<a href="#'+key+'">'+icon(key)+title+'<b>'+count+'</b>'+icon('right')+'</a>').join('')+'</div></div>'
  root.append(box)
  const select=root.querySelector('select')

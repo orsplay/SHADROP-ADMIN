@@ -1,5 +1,5 @@
-import {portrait,balanceLabel} from './players.js?v=ledger1'
-import {icon} from './overview.js?v=ledger1'
+import {portrait,balanceLabel} from './players.js?v=profile2'
+import {icon} from './overview.js?v=profile2'
 
 const kinds={admin_credit:'Начисление',deposit:'Пополнение',sale:'Продажа подарка',win:'Выигрыш',stake:'Ставка',level_reward:'Награда уровня',withdrawal:'Вывод',withdraw:'Вывод',gift:'Выдача подарка',gift_win:'Выигрыш NFT',gift_stake:'Ставка подарком',gram_in:'Ввод GRAM',gram_out:'Вывод GRAM',stars_out:'Вывод звёзд',stars_in:'Ввод звёзд'}
 const states={paid:'Выполнено',pending:'Ожидает',processing:'В работе',rejected:'Отклонено',cancelled:'Отменено'}
@@ -111,25 +111,25 @@ export function details(t){
  d.onclose=()=>d.remove()
  document.body.append(d);d.showModal()
 }
-export async function payments(client,valid){
- const root=document.getElementById('ops')
+export async function payments(client,valid,root=document.getElementById('ops'),uid='',stats){
  root.hidden=false
  root.innerHTML='<div class="tx"><div class="tx-tabs"></div><div class="tx-counts"></div><div class="tx-filter"><label><svg class="work-icon" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" aria-label="Поиск операций" placeholder="Поиск по ID, @username или хешу" maxlength="100"></label></div><div class="tx-table"><div class="tx-row tx-head"><span>ID</span><span>Пользователь</span><span>Тип</span><span>Способ</span><span>Сумма</span><span>Дата и время</span><span>Статус</span></div><div class="tx-list"></div></div><div class="tx-info" role="status"></div><button class="tx-more" hidden>Показать ещё ⌄</button></div>'
  const find=s=>root.querySelector(s),more=find('.tx-more'),list=find('.tx-list'),info=find('.tx-info')
  let seq=0,timer,methods
- const filters={tab:'',q:'',kind:'',method:'',unit:'',days:''}
+ const filters={player:uid,section:'',tab:'',q:'',kind:'',method:'',unit:'',days:''}
  function reset(){
   clearTimeout(timer)
   load(false)
  }
- for(const [key,name,symbol] of [['','Все операции'],['in','Зачисления','deposits'],['out','Выводы','withdrawals'],['gift','Подарки (NFT)','gifts']]){
+ const tabs=uid?[['','Все операции'],['cash','Платежи','payments'],['games','Апгрейды','gifts'],['internal','Внутренние','balance']]:[['','Все операции'],['in','Пополнения','deposits'],['out','Выводы','withdrawals']]
+ for(const [key,name,symbol] of tabs){
   const btn=el('button')
   if(symbol)btn.innerHTML=icon(symbol)
   btn.append(name)
   btn.setAttribute('aria-pressed',String(!key))
   btn.onclick=()=>{
    for(const node of find('.tx-tabs').children)node.setAttribute('aria-pressed',String(btn===node))
-   filters.tab=key;reset()
+   filters[uid?'section':'tab']=key;reset()
   }
   find('.tx-tabs').append(btn)
  }
@@ -143,9 +143,10 @@ export async function payments(client,valid){
   dropdown(select)
   return select
  }
- field('kind','Все типы',kinds)
+ const external=['deposit','withdraw','withdrawal','gram_out','gram_in','stars_out','stars_in']
+ field('kind','Все типы',uid?kinds:Object.fromEntries(external.map(k=>[k,kinds[k]])))
  methods=field('method','Все способы',{})
- field('unit','Все валюты',{XTR:'Stars',USD:'USD',RUB:'RUB',GRAM:'GRAM',NFT:'NFT'})
+ field('unit','Все валюты',{XTR:'Stars',USD:'USD',RUB:'RUB',GRAM:'GRAM',...(uid?{NFT:'NFT'}:{})})
  field('days','Период',{1:'Сегодня',7:'7 дней',30:'30 дней',90:'90 дней'})
  find('input').oninput=e=>{
   filters.q=e.target.value.trim().replace(/^[@#]/,'')
@@ -170,9 +171,17 @@ export async function payments(client,valid){
   more.disabled=false
   if(error||!data){info.textContent='Не удалось загрузить операции';return}
   if(methods.options.length===1)for(const m of data.methods||[])methods.add(new Option(m,m))
+  if(stats&&data.stats&&!stats.dataset.loaded){
+   const v=data.stats
+   stats.dataset.loaded='1'
+   for(const [title,value] of [['Пополнено',money(v.inflow)],['Выведено',money(v.outflow)],['На выводе',money(v.pending)],['Подарков',v.inventory],['Стоимость подарков',money(v.worth)],['Апгрейдов',v.rounds],['Побед',v.wins],['Доля побед',v.rounds?(100*v.wins/v.rounds).toLocaleString('ru',{maximumFractionDigits:1})+'%':'—'],['Ставки',money(v.wagered)],['Выигрыши',money(v.won)],['Начислено вручную',money(v.credits)],['Продажи подарков',money(v.sold)],['Награды',money(v.rewards)]]){
+    const box=el('div'),b=el('strong')
+    b.append(value);box.append(el('small','',title),b);stats.append(box)
+   }
+  }
   const counts=find('.tx-counts')
   counts.replaceChildren()
-  for(const [key,title,value] of [['payments','Всего операций',data.total],['deposits','Зачислений',data.credits],['withdrawals','Выводов',data.payouts],['balance','Общий оборот',money(data.volume)]]){
+  for(const [key,title,value] of [['payments','Всего операций',data.total],['deposits',uid?'Зачислений':'Пополнений',data.credits],['withdrawals','Выводов',data.payouts],['balance','Общий оборот',money(data.volume)]]){
    const box=el('div')
    box.innerHTML=icon(key)
    box.append(el('small','',title))
