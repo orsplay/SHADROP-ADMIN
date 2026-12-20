@@ -44,7 +44,7 @@ const sources={
  tickets:['shadrop_tickets','id,subject,status,updated_at','updated_at','Обращения'],
 }
 const openPlayer=id=>{location.hash='users/'+id}
-function balanceLabel(thirds){
+export function balanceLabel(thirds){
  const unit=get('unit').value
  const [divisor,symbol]={XTR:[3,'★'],RUB:[2,'₽'],GRAM:[300,'GRAM'],USD:[200,'$']}[unit]
  return (thirds/divisor).toLocaleString('ru-RU',{minimumFractionDigits:['USD','RUB'].includes(unit)?2:0,maximumFractionDigits:3})+' '+symbol
@@ -80,7 +80,7 @@ function fields(kind,items){
 export async function loadPlayers(client,view,valid,owner,actionForm){
  const root=get('players')
  root.replaceChildren()
- root.hidden=!['home','users','payments','gifts'].includes(view)
+ root.hidden=!['users','payments','gifts'].includes(view)
  if(root.hidden)return
  const selected=view==='users'&&location.hash.match(/^#users\/(\d{1,16})$/)?.[1]
  const status=get('status')
@@ -186,21 +186,6 @@ export async function loadPlayers(client,view,valid,owner,actionForm){
     tools.append(credit,gift,block);info.append(tools)
    }
    await Promise.all(['tickets','payments','gifts','audit'].map(k=>listing(k,card(),selected,10)))
-  }else if(view==='home'){
-   const main=node('div');main.className='metrics'
-   root.append(main)
-   const counts=await Promise.all(['users','gifts','payments'].map(async k=>{
-    const [name,,,label]=sources[k]
-    const {total}=await result(client.from(name).select('*',{head:true,count:'exact'}))
-    const c=node('div',label)
-    const a=node('a')
-    a.className='metric';a.href='#'+k;a.setAttribute('aria-label',label)
-    c.append(node('b',total.toLocaleString('ru')),a)
-    return c
-   }))
-   if(!valid())return
-   main.append(...counts)
-   await listing('users',card(),null,6)
   }else await listing(view,card())
   if(valid())status.textContent='Обновлено в '+new Date().toLocaleTimeString('ru')
  }catch{error()}

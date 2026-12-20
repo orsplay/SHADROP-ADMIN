@@ -2,17 +2,16 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://t.me https://*.telegram.org https://*.telesco.pe; font-src 'self'; connect-src https://reofdidwevzyzxnemwuh.supabase.co; form-action 'none'; base-uri 'none'">
-<script type="module" src="./route.js?v=inline8"></script><title>SHADROP</title>
-<link rel="stylesheet" href="./style.css?v=inline8"><div id="entry"><div class="brand" aria-label="SHADROP">SHA<span>DROP</span></div><form id="login" method=post><div class="loginTitle"><h2>Рабочий кабинет</h2><p>Войдите с аккаунтом команды SHADROP</p></div><label>Электронная почта<input required type=email name=email placeholder="name@example.com" autocomplete=username maxlength=254></label>
+<script type="module" src="./route.js?v=work1"></script><title>SHADROP WORK</title>
+<link rel="stylesheet" href="./style.css?v=work1"><div id="entry"><div class="brand" aria-label="SHADROP">SHA<span>DROP</span></div><form id="login" method=post><div class="loginTitle"><h2>Рабочий кабинет</h2><p>Войдите с аккаунтом команды SHADROP</p></div><label>Электронная почта<input required type=email name=email placeholder="name@example.com" autocomplete=username maxlength=254></label>
 <label>Пароль<input required type=password name=password placeholder="Введите пароль" maxlength=128 autocomplete="current-password"></label>
 <button disabled>Войти</button><output role="status">Подключаем вход… Если сообщение не исчезает, проверьте, разрешён ли JavaScript для этого сайта.</output></form>
 
 </div><div id="dashboard" hidden>
-<nav><div class="brand" aria-label="SHADROP">SHA<span>DROP</span></div>
-<div id="links"></div><div id="profile"><span id="who"></span><button id="logout">Выйти</button></div></nav>
+<nav aria-label="Центр управления"><a href="#home" class="brand" aria-label="SHADROP WORK — обзор">SHA<span>DROP</span> WORK</a>
+<div id="links"></div>
+<div class="tools"><select id="unit" aria-label="Валюта"><option value="XTR">Stars</option><option value="USD">USD</option><option value="RUB">RUB</option><option value="GRAM">GRAM</option></select></div></nav>
 <div id="content">
-<div class="bar"><div class="workspace"><i></i>Рабочий кабинет</div>
-<div class="tools"><select id="unit" aria-label="Основной баланс"><option value="USD">USD</option><option value="RUB">Рубли</option><option value="GRAM">GRAM</option><option value="XTR">Звёзды</option></select></div><div id="role"></div></div>
 <header><div><h1 id="title">Обзор</h1><p id="status" role="status"></p></div></header>
 <span id="identity" hidden></span>
 <div id="ops" hidden></div><div id="players" hidden></div>
@@ -21,6 +20,6 @@
 <details hidden id="team"><summary>Создать аккаунт сотрудника</summary><form method=post id="staff"><input required type=email name=email placeholder="Электронная почта" autocomplete=username maxlength=254>
 <input required type=password name=password placeholder="Пароль · от 15 символов" minlength=15 maxlength=128 autocomplete="new-password">
 <button>Создать аккаунт</button><output></output></form></details>
-<div class="card" data-pages="settings"><h2>Мой аккаунт</h2><p id="email"></p><p id="last"></p><p>Вход сохраняется на этом устройстве. На чужом компьютере нажмите «Выйти» после работы.</p></div>
+<div class="card" data-pages="settings"><h2>Мой аккаунт</h2><div id="profile"><span id="who" hidden></span><span id="role"></span><a href="#banners">Баннеры</a><a href="#withdrawals">Заявки на вывод</a><button id="logout">Выйти</button></div><p id="email"></p><p id="last"></p><p>Вход сохраняется на этом устройстве. На чужом компьютере нажмите «Выйти» после работы.</p></div>
 </div></div>
 <noscript>Для входа включите JavaScript.</noscript></html>

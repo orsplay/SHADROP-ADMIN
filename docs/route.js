@@ -1,20 +1,11 @@
-import {loadPlayers} from './players.js?v=sale5'
+import {overview,icon} from './overview.js?v=work1'
+import {loadPlayers} from './players.js?v=work1'
 import {createClient} from './supabase.js?v=2.120.1'
 import {key,url} from './project.js?v=49968e0-1'
 const client=createClient(url,key,{auth:{persistSession:true,storageKey:"shadrop-admin-auth-v1",autoRefreshToken:true,detectSessionInUrl:false}})
 const el=id=>document.getElementById(id)
 
-const pages={
- home:['Обзор','M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'],
- users:['Пользователи','M15 21v-2a6 6 0 0 0-12 0v2 M9 3a4 4 0 1 0 .1 0 M16 4q6 3 0 7 M17 14q5 1 5 7'],
- payments:['Транзакции','M3 7h18l-5-5 M21 17H3l5 5'],
- gifts:['Подарки','M3 8h18v5H3z M5 13v8h14v-8 M12 8v13 M12 8Q1 8 6 3Q10 1 12 8Q23 8 18 3Q14 1 12 8'],
- banners:['Баннеры','M3 4h18v16H3z M3 17l5-5 4 4 4-6 5 7 M8 8h1'],
- support:['Поддержка','M3 4h18v13H9l-6 4z M7 9h10M7 13h6'],
- staff:['Сотрудники','M12 2 3 6v6q0 6 9 10 9-4 9-10V6z M8 12l3 3 5-6'],
- settings:['Настройки','M3 7h5m5 0h8M3 17h9m5 0h4 M8 7a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0 M12 17a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0']
-}
-function icon(k){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+pages[k][1]+'"/></svg>'}
+const pages={home:'Обзор',users:'Пользователи',payments:'Транзакции',gifts:'Инвентарь',support:'Поддержка',staff:'Сотрудники',settings:'Профиль',withdrawals:'Выводы',banners:'Баннеры'}
 let member=null, version=0
 function reset(message=''){
  version++
@@ -76,10 +67,10 @@ async function render(){
  const owner=member.role==='owner'
  const key=location.hash.slice(1).split('/')[0]
  const view=Object.hasOwn(pages,key)&&(owner||key!=='staff')?key:'home'
- el('title').textContent=pages[view][0]
- el('links').innerHTML=Object.entries(pages).filter(([id])=>owner||id!=='staff').map(([id,[label]])=>
- (id==='home'?'<small>Навигация</small>':id===(owner?'staff':'settings')?'<small>Управление</small>':'')+
- '<a href="#'+id+'" '+(view===id?'aria-current="page"':'')+'>'+icon(id)+label+'</a>').join('')
+ el('dashboard').dataset.view=view
+ el('title').textContent=pages[view]
+ el('links').innerHTML=['users','payments','gifts','support','staff','settings'].filter(id=>owner||id!=='staff').map(id=>
+ '<a href="#'+id+'" '+(view===id?'aria-current="page"':'')+'>'+icon(id)+pages[id]+'</a>').join('')
  for(const node of document.querySelectorAll('[data-pages]'))node.hidden=!node.dataset.pages.split(' ').includes(view)
  el('team').hidden=view!=='staff'
  if(view!=='staff'){
@@ -89,7 +80,7 @@ async function render(){
  }
  el('stafflist').replaceChildren()
  el('gallery').replaceChildren()
- el('status').textContent='Доступ подтверждён'
+ el('status').textContent=''
  const valid=()=>n===version
  el('ops').hidden=true
  el('ops').replaceChildren()
@@ -97,7 +88,8 @@ async function render(){
  if(!valid())return
  try{
   if(view==='support')await inbox(valid)
-  if(view==='settings'||view==='home')await settings(owner,valid,view)
+  if(view==='settings')await settings(owner,valid)
+  if(view==='home'||view==='withdrawals')await overview(client,valid,view==='withdrawals')
  }catch{if(valid())el('status').textContent='Ошибка подключения. Повторите позже.'}
  if(n!==version)return
  if(view==='banners'){
@@ -173,7 +165,7 @@ async function check(){
 window.onhashchange=render
 el('logout').onclick=()=>leave()
 const savedUnit=localStorage.getItem('sd.admin.unit')
-el('unit').value=['RUB','GRAM','XTR'].includes(savedUnit)?savedUnit:'USD'
+el('unit').value=['RUB','GRAM','XTR','USD'].includes(savedUnit)?savedUnit:'XTR'
 el('unit').onchange=()=>{
  localStorage.setItem('sd.admin.unit',el('unit').value)
  if(member)render()
@@ -237,7 +229,7 @@ function actionForm(title,subtitle,fields,prepare){
  }
  return f
 }
-async function settings(owner,valid,view){
+async function settings(owner,valid){
  const {data,error}=await client.from('shadrop_settings').select('maintenance,notice').single()
  if(!valid())return
  if(error)throw error
@@ -253,14 +245,7 @@ async function settings(owner,valid,view){
   if(!data.maintenance)f.elements.reason.value=data.notice
  }))
  panel.append(box)
- if(view==='home'){
-  const {count,error}=await client.from('shadrop_tickets').select('id',{count:'exact',head:true}).neq('status','closed')
-  if(valid()&&!error){
-   const link=node('a','Открытые заявки · '+count,'more')
-   link.href='#support'
-   box.append(link)
-  }
- }
+
 }
 const labels={open:'Открыта',progress:'В работе',waiting:'Ждём игрока',closed:'Закрыта'}
 let filter='active',poll
