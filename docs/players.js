@@ -80,7 +80,7 @@ function fields(kind,items){
 export async function loadPlayers(client,view,valid,owner,actionForm){
  const root=get('players')
  root.replaceChildren()
- root.hidden=!['users','payments','gifts'].includes(view)
+ root.hidden=!['users','gifts'].includes(view)
  if(root.hidden)return
  const selected=view==='users'&&location.hash.match(/^#users\/(\d{1,16})$/)?.[1]
  const status=get('status')

@@ -1,4 +1,5 @@
-import {balanceLabel} from './players.js?v=work2'
+import {details} from './payments.js?v=ledger1'
+import {balanceLabel} from './players.js?v=ledger1'
 
 const paths={
  users:'M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2 M12.5 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M16 3.5a4 4 0 0 1 0 7.5 M17 14a6 6 0 0 1 5 6',
@@ -80,7 +81,7 @@ async function queue(client,box,valid,all){
  let seq=0
  async function load(page){
   const n=++seq,size=all?20:5
-  let query=client.from('shadrop_withdrawals').select('id,telegram_id,amount_thirds,method,created_at,status,shadrop_players(first_name,username)').order('created_at',{ascending:false}).order('id',{ascending:false})
+  let query=client.from('shadrop_withdrawals').select('id,telegram_id,amount_thirds,method,created_at,status,shadrop_players(first_name,username,photo_url)').order('created_at',{ascending:false}).order('id',{ascending:false})
   if(filter?.value)query=query.eq('status',filter.value)
   const {data,error}=await query.range(page*size,(page+1)*size)
   if(!valid()||seq!==n)return
@@ -90,6 +91,9 @@ async function queue(client,box,valid,all){
   if(error)return
   for(const item of data.slice(0,size)){
    const tr=body.insertRow(),link=document.createElement('a')
+   tr.tabIndex=0
+   tr.onclick=e=>{if(!e.target.closest('a'))details({...item,...item.shadrop_players,ref:'W'+item.id,kind:'withdrawal',amount:-item.amount_thirds,category:'out'})}
+   tr.onkeydown=e=>{if(e.key==='Enter'&&e.target===tr)tr.click()}
    link.href='#users/'+item.telegram_id
    link.textContent=item.shadrop_players?.first_name||item.telegram_id
    tr.insertCell().append(link)

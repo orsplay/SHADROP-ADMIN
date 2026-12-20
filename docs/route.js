@@ -1,5 +1,6 @@
-import {overview,icon} from './overview.js?v=work2'
-import {loadPlayers,portrait} from './players.js?v=work2'
+import {payments,dropdown} from './payments.js?v=ledger1'
+import {overview,icon} from './overview.js?v=ledger1'
+import {loadPlayers,portrait} from './players.js?v=ledger1'
 import {createClient} from './supabase.js?v=2.120.1'
 import {key,url} from './project.js?v=49968e0-1'
 const client=createClient(url,key,{auth:{persistSession:true,storageKey:"shadrop-admin-auth-v1",autoRefreshToken:true,detectSessionInUrl:false}})
@@ -88,9 +89,13 @@ async function render(){
  await loadPlayers(client,view,valid,owner,actionForm)
  if(!valid())return
  try{
+  if(view==='payments')await payments(client,valid)
   if(view==='support')await inbox(valid)
   if(view==='settings')await settings(owner,valid)
-  if(view==='home'||view==='withdrawals')await overview(client,valid,view==='withdrawals')
+  if(view==='home'||view==='withdrawals'){
+   await overview(client,valid,view==='withdrawals')
+   if(valid())for(const select of el('ops').querySelectorAll('select'))dropdown(select)
+  }
  }catch{if(valid())el('status').textContent='Ошибка подключения. Повторите позже.'}
  if(n!==version)return
  if(view==='banners'){
@@ -395,4 +400,5 @@ async function inbox(valid){
  poll=setInterval(()=>{if(valid())update();else clearInterval(poll)},8000)
  await update()
 }
+dropdown(el('unit'))
 resume()
