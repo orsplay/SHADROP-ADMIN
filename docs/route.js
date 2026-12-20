@@ -6,7 +6,7 @@ import {key,url} from './project.js?v=49968e0-1'
 const client=createClient(url,key,{auth:{persistSession:true,storageKey:"shadrop-admin-auth-v1",autoRefreshToken:true,detectSessionInUrl:false}})
 const el=id=>document.getElementById(id)
 
-const pages={home:'Обзор',users:'Пользователи',payments:'Транзакции',gifts:'Инвентарь',support:'Поддержка',staff:'Сотрудники',settings:'Профиль',withdrawals:'Выводы',banners:'Баннеры'}
+const pages={project:'Настройки проекта',home:'Обзор',users:'Пользователи',payments:'Транзакции',gifts:'Инвентарь',support:'Поддержка',staff:'Сотрудники',settings:'Профиль',withdrawals:'Выводы',banners:'Баннеры'}
 let member=null, version=0
 function reset(message=''){
  version++
@@ -68,7 +68,7 @@ async function render(){
  const n=++version
  const owner=member.role==='owner'
  const key=location.hash.slice(1).split('/')[0]
- const view=Object.hasOwn(pages,key)&&(owner||key!=='staff')?key:'home'
+ const view=Object.hasOwn(pages,key)&&(owner||!['staff','project'].includes(key))?key:'home'
  el('dashboard').dataset.view=view
  el('title').textContent=pages[view]
  el('links').innerHTML=['users','payments','gifts','support','staff','settings'].filter(id=>owner||id!=='staff').map(id=>
@@ -91,6 +91,7 @@ async function render(){
  try{
   if(view==='payments')await payments(client,valid)
   if(view==='support')await inbox(valid)
+  if(view==='project'&&owner)await project(client,el('ops'),valid,dropdown)
   if(view==='settings')await settings(owner,valid)
   if(view==='home'||view==='withdrawals'){
    await overview(client,valid,view==='withdrawals')
@@ -254,6 +255,10 @@ async function settings(owner,valid){
  }))
  panel.append(box)
  avatarEditor(panel)
+ if(owner){
+  const link=node('a','Настройки проекта','project-link')
+  link.href='#project';panel.prepend(link)
+ }
 }
 const labels={open:'Открыта',progress:'В работе',waiting:'Ждём игрока',closed:'Закрыта'}
 let filter='active',poll,chatPage=0
@@ -496,4 +501,63 @@ function currencySheet(select){
  sheet.onclick=e=>{if(e.target===sheet&&e.clientY<sheet.getBoundingClientRect().top)sheet.close()}
  select.addEventListener('change',paint)
  paint()
+}
+
+export async function project(client,root,valid,dropdown){
+ const query=()=>client.from('shadrop_project').select('*').order('revision',{ascending:false}).limit(1).single()
+ const {data:cfg,error}=await query()
+ if(!valid())return
+ if(error||!cfg)throw error
+ const form=document.createElement('form')
+ form.className='project-settings'
+ form.innerHTML=`<section class="card"><h2>Механики</h2><div class="switches"></div></section>
+ <section class="card"><h2>Ставка в апгрейде</h2><p>В звёздах, включая стоимость подарков. Пустое поле снимает дополнительный лимит.</p>
+ <div class="limits"><label>Минимум<input name="stake_min" type="number" inputmode="numeric" min="1" max="2147483647" placeholder="Без лимита"></label>
+ <label>Максимум<input name="stake_max" type="number" inputmode="numeric" min="1" max="2147483647" placeholder="Без лимита"></label></div></section>
+ <section class="card modes"><h2>Обработка выплат</h2><p>Правила для новых заявок. Приём заявок в приложении пока закрыт. Автовыдача не подключена.</p></section>
+ <footer><output role="status"></output><button type="submit">Сохранить изменения</button></footer>`
+ const fields=form.elements
+ for(const [key,title] of Object.entries({upgrade:'Апгрейд',gift_upgrade:'Ставки подарками',sale:'Продажа подарков',daily:'Ежедневные награды'})){
+  const label=document.createElement('label'),input=document.createElement('input')
+  input.type='checkbox';input.name=key;input.checked=cfg[key]
+  label.append(title,input)
+  form.querySelector('.switches').append(label)
+ }
+ for(const key of ['stake_min','stake_max'])fields[key].value=cfg[key]??''
+ for(const [key,title] of Object.entries({stars:'Stars',gram:'GRAM',usdt:'USDT',gift:'Обычные подарки',nft:'NFT'})){
+  const line=document.createElement('div'),select=document.createElement('select')
+  select.name=key;select.setAttribute('aria-label',title)
+  select.add(new Option('Вручную','manual'));select.add(new Option('Отключено','off'))
+  select.value=cfg[key]
+  line.append(title,select)
+  form.querySelector('.modes').append(line)
+  dropdown(select)
+ }
+ const out=form.querySelector('output'),save=form.querySelector('[type=submit]')
+ function sync(){
+  fields.gift_upgrade.disabled=!fields.upgrade.checked
+  const min=fields.stake_min.valueAsNumber,max=fields.stake_max.valueAsNumber
+  fields.stake_max.setCustomValidity(min>max?'Максимум меньше минимума':'')
+  out.textContent=''
+ }
+ form.oninput=form.onchange=sync
+ sync()
+ form.onsubmit=async e=>{
+  e.preventDefault()
+  if(save.disabled)return
+  const changes={revision:cfg.revision+1}
+  for(const field of form.querySelectorAll('input,select'))changes[field.name]=field.type==='checkbox'?field.checked:field.type==='number'?field.valueAsNumber||null:field.value
+  if(Object.keys(changes).every(k=>k==='revision'||changes[k]===cfg[k])){out.textContent='Изменений нет';return}
+  save.disabled=true
+  try{
+   const {error}=await client.from('shadrop_project').insert(changes)
+   if(!valid())return
+   if(error){out.textContent=error.code==='23505'?'Настройки уже изменились. Откройте раздел заново.':'Не удалось сохранить настройки';return}
+   Object.assign(cfg,changes)
+   out.textContent='Настройки сохранены'
+  }catch{out.textContent='Ошибка подключения'}
+  finally{save.disabled=false}
+ }
+ root.replaceChildren(form)
+ root.hidden=false
 }
