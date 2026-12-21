@@ -1,6 +1,4 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.1"
-const headers={"Access-Control-Allow-Origin":"https://orsplay.github.io","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"content-type, apikey","Cache-Control":"no-store"}
-const reply=(body:unknown,status=200)=>Response.json(body,{status,headers})
 const bot="8248925783"
 const bytes=new TextEncoder()
 const pk="e7bf03a2fa4602af4580703d88dda5bb59f32ed8b02a56c187fe7d34caed242d"
@@ -25,6 +23,10 @@ async function validate(raw:string){
  return {tid:u.id,uname:u.username||null,fname:u.first_name,photo:u.photo_url?.startsWith("https://")?u.photo_url:null,fingerprint}
 }
 Deno.serve(async req=>{
+ const source=req.headers.get("Origin")
+ const origin=source==="https://shadrop.com"||source==="https://www.shadrop.com"?source:"https://orsplay.github.io"
+const headers={"Access-Control-Allow-Origin":origin,"Vary":"Origin","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"content-type, apikey","Cache-Control":"no-store"}
+const reply=(body:unknown,status=200)=>Response.json(body,{status,headers})
  if(req.method==="OPTIONS")return new Response(null,{headers})
  if(req.method!=="POST")return reply({},405)
  let body,identity=null,session
