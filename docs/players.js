@@ -1,4 +1,4 @@
-import {playerHistory} from './payments.js?v=panels1'
+import {playerHistory} from './payments.js?v=chats2'
 const get=id=>document.getElementById(id)
 const stamp=time=>new Date(time).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})
 const usd=n=>(n/100).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+' $'
@@ -17,6 +17,10 @@ function table(container,headers,rows,empty){
  const body=t.createTBody()
  for(const row of rows){
   const tr=body.insertRow()
+  if(row[0]?.classList?.contains('player-link')){
+   tr.className='player-row'
+   tr.onclick=e=>{if(!e.target.closest('button,a')&&!window.getSelection()?.toString())row[0].click()}
+  }
   for(const field of row){
    const cell=tr.insertCell()
    if(field instanceof Node)cell.append(field)

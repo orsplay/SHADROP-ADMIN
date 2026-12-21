@@ -1,6 +1,6 @@
-import {payments,dropdown} from './payments.js?v=panels1'
-import {overview,icon} from './overview.js?v=panels1'
-import {loadPlayers,portrait,balanceLabel} from './players.js?v=panels1'
+import {payments,dropdown} from './payments.js?v=chats2'
+import {overview,icon} from './overview.js?v=chats2'
+import {loadPlayers,portrait,balanceLabel} from './players.js?v=chats2'
 import {createClient} from './supabase.js?v=2.120.1'
 import {key,url} from './project.js?v=49968e0-1'
 const client=createClient(url,key,{auth:{persistSession:true,storageKey:"shadrop-admin-auth-v1",autoRefreshToken:true,detectSessionInUrl:false}})
@@ -262,28 +262,64 @@ async function settings(owner,valid){
 }
 const labels={open:'Открыта',progress:'В работе',waiting:'Ждём игрока',closed:'Закрыта'}
 let filter='active',poll,chatPage=0
+  async function compress(file){
+    if(file.size>20971520||!file.type.startsWith("image/")||file.type.includes("svg"))throw Error();
+    const image=await createImageBitmap(file);
+    try{
+      const canvas=document.createElement("canvas");
+      for(const size of [1440,1080,800,540]){
+        const ratio=Math.min(1,size/Math.max(image.width,image.height));
+        canvas.width=Math.max(1,Math.round(image.width*ratio));
+        canvas.height=Math.max(1,Math.round(image.height*ratio));
+        canvas.getContext("2d").drawImage(image,0,0,canvas.width,canvas.height);
+        const jpeg=canvas.toDataURL("image/jpeg",.82).split(",")[1];
+        if(jpeg&&jpeg.length<=600000)return jpeg;
+      }
+      throw Error();
+    }finally{image.close()}
+  }
+
+function viewPhoto(img){
+ const dlg=node('dialog',null,'photo-view'),close=makeButton('×',()=>dlg.close())
+ close.setAttribute('aria-label','Закрыть фото')
+ dlg.append(img.cloneNode(),close)
+ dlg.onclick=()=>dlg.close()
+ dlg.onclose=()=>dlg.remove()
+ document.body.append(dlg)
+ dlg.showModal()
+}
 async function inbox(valid){
  const panel=el('ops')
  panel.hidden=false
  const id=location.hash.match(/^#support\/(\d+)$/)?.[1]
- const split=node('div',null,'split'),side=node('div',null,'dialogs'),tabs=node('div',null,'tabs'),list=node('div',null,'chatlist')
+ const split=node('div',null,'split'),side=node('div',null,'dialogs'),tabs=node('div',null,'chat-heading'),list=node('div',null,'chatlist')
  const pane=node('div',null,'conversation'),top=node('div',null,'chatbar'),content=node('div',null,'subject')
  split.classList.toggle('selected',!!id)
- side.append(node('h2','Чаты'),tabs,list)
+ side.append(tabs,list)
  split.append(side,pane)
  panel.append(split)
  let busy=false,previous='',lastList=''
  const thread=node('div',null,'thread')
- const input=node('textarea'),send=node('button','Отправить','primary'),state=node('select')
- for(const [key,label] of Object.entries({active:'Активные',closed:'Закрытые',all:'Все'})){
-  const btn=makeButton(label,()=>{
-   filter=key;chatPage=0
-   if(id)location.hash='support'
-   else render()
-  })
-  btn.setAttribute('aria-pressed',String(filter===key))
-  tabs.append(btn)
+ const input=node('textarea'),send=node('button',null,'send'),state=node('select')
+ const selector=node('select'),clip=makeButton('',()=>file.click()),file=node('input')
+ selector.setAttribute('aria-label','Фильтр заявок')
+ for(const [key,label] of Object.entries({active:'Активные',open:'Открытые',progress:'В работе',waiting:'Ждём игрока',closed:'Закрытые',all:'Все заявки'}))
+  selector.add(new Option(label,key))
+ selector.value=filter
+ selector.onchange=()=>{
+  filter=selector.value;chatPage=0
+  if(id)location.hash='support'
+  else render()
  }
+ tabs.append(node('h2','Чаты'),selector)
+ dropdown(selector)
+ let pending=false,closed=true
+ function controls(){
+  input.disabled=closed
+  input.readOnly=pending
+  send.disabled=clip.disabled=closed||pending
+ }
+ controls()
  if(!id){
   const prompt=node('div',null,'pick-chat')
   prompt.innerHTML=icon('support')+'Выберите диалог для переписки'
@@ -301,31 +337,60 @@ async function inbox(valid){
    finally{state.disabled=false}
   }
   top.append(state)
-  const form=node('form')
-  input.maxLength=2000;input.required=true;input.placeholder='Ответ игроку'
-  form.append(input,send)
+  const form=node('form'),preview=node('div',null,'attachment'),error=node('span',null,'chat-error')
+  let photo=null
+  error.role='alert'
+  input.maxLength=2000;input.placeholder='Сообщение';input.rows=1
+  input.setAttribute('aria-label','Сообщение')
+  const glyph=path=>'<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>'
+  clip.innerHTML=glyph('M20.5 11 12 19.5a6 6 0 0 1-8.5-8.5l8.4-8.4a4 4 0 1 1 5.7 5.7L9 16.9a2 2 0 0 1-2.8-2.8l8-8')
+  clip.setAttribute('aria-label','Прикрепить фото')
+  send.innerHTML=glyph('M12 20V4m-7 7 7-7 7 7')
+  send.setAttribute('aria-label','Отправить')
+  file.type='file';file.hidden=true;file.accept='image/*'
+  function clear(){photo=null;preview.replaceChildren()}
+  file.onchange=async()=>{
+   const selected=file.files[0]
+   if(!selected||pending||closed)return
+   file.value='';pending=true;controls();error.textContent=''
+   try{
+    photo=await compress(selected)
+    const img=node('img'),remove=makeButton('×',clear)
+    img.alt='Вложение';img.src='data:image/jpeg;base64,'+photo
+    remove.setAttribute('aria-label','Убрать фото')
+    preview.replaceChildren(img,remove)
+   }catch{error.textContent='Выберите другое фото до 20 МБ'}
+   finally{pending=false;controls()}
+  }
+  input.onkeydown=e=>{
+   if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(pointer:fine)').matches){
+    e.preventDefault();form.requestSubmit()
+   }
+  }
+  form.append(clip,file,input,send)
   form.onsubmit=async e=>{
    e.preventDefault()
-   if(!input.value.trim()||send.disabled)return
-   send.disabled=true
+   if(send.disabled||!photo&&!input.value.trim())return
+   pending=true;controls();error.textContent=''
    try{
-    await team({action:'reply',ticket:id,body:input.value.trim(),request:crypto.randomUUID()})
-    input.value=''
+    await team({action:'reply',ticket:id,body:input.value.trim()||'Фото',photo,request:crypto.randomUUID()})
+    input.value='';clear()
+    thread.scrollTop=thread.scrollHeight
     await update()
-   }catch(err){el('status').textContent=err.message}
-   finally{send.disabled=input.disabled}
+   }catch(err){error.textContent=err.message}
+   finally{pending=false;controls();input.focus()}
   }
-  pane.append(top,thread,form)
+  pane.append(top,thread,preview,error,form)
  }
  async function update(){
   if(!valid()||document.hidden||busy)return
   busy=true
   try{
-   const fields='id,subject,status,telegram_id,updated_at,shadrop_players(first_name,username,photo_url)'
+   const fields='id,subject,status,telegram_id,updated_at,player_read_id,shadrop_players(first_name,username,photo_url)'
    let q=client.from('shadrop_tickets').select(fields+',shadrop_messages(body,agent,has_photo)').order('updated_at',{ascending:false})
     .order('id',{foreignTable:'shadrop_messages',ascending:false}).limit(1,{foreignTable:'shadrop_messages'})
    if(filter==='active')q=q.neq('status','closed')
-   else if(filter==='closed')q=q.eq('status','closed')
+   else if(filter!=='all')q=q.eq('status',filter)
    const {data,error}=await q.range(chatPage*30,chatPage*30+30)
    if(!valid())return
    if(error)throw error
@@ -359,7 +424,7 @@ async function inbox(valid){
      if(result.error)throw result.error
      t=result.data
     }
-    if(!t){el('status').textContent='Заявка не найдена';input.disabled=send.disabled=state.disabled=true;return}
+    if(!t){el('status').textContent='Заявка не найдена';closed=state.disabled=true;controls();return}
     if(previous!==t.updated_at){
      const {data:messages,error}=await client.from('shadrop_messages').select('id,body,created_at,agent,has_photo').eq('ticket_id',id).order('id',{ascending:false}).limit(1000)
      if(!valid())return
@@ -369,11 +434,16 @@ async function inbox(valid){
      link.href='#users/'+t.telegram_id
      content.append(link)
      state.value=t.status
-     input.disabled=send.disabled=t.status==='closed'
-     thread.replaceChildren()
+     closed=t.status==='closed';controls()
+     input.form.hidden=closed
+     const stick=thread.scrollHeight-thread.scrollTop-thread.clientHeight<70
+     const existing=new Map(Array.from(thread.children,x=>[x.dataset.mid,x]))
+     const ids=new Set(messages.map(m=>String(m.id)))
+     for(const [key,row] of existing)if(!ids.has(key))row.remove()
      for(const m of messages.reverse()){
+      if(existing.has(String(m.id)))continue
       const msg=node('div',null,m.agent?'mine':'theirs')
-      msg.append(node('small',(m.agent?'Поддержка':'Игрок')+' · '+new Date(m.created_at).toLocaleString('ru')),node('div',m.body))
+      msg.dataset.mid=m.id
       if(m.has_photo){
        const show=node('button','Загрузка…')
        show.onclick=async()=>{
@@ -386,17 +456,32 @@ async function inbox(valid){
          img.src='data:image/jpeg;base64,'+data.photo
          await img.decode()
          const stick=thread.scrollHeight-thread.scrollTop-thread.clientHeight<60
-         show.replaceWith(img)
+         const zoom=makeButton('',()=>viewPhoto(img))
+         zoom.className='photo-open';zoom.append(img)
+         show.replaceWith(zoom)
          if(stick)thread.scrollTop=thread.scrollHeight
         }catch{show.disabled=false;show.textContent='Загрузить ещё раз'}
        }
        msg.append(show)
        show.onclick()
       }
+      if(!m.has_photo||m.body!=='Фото')msg.append(node('div',m.body))
+      const date=new Date(m.created_at)
+      const meta=node('small',date.toLocaleString('ru',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))
+      if(m.agent)meta.append(node('span',null,'receipt'))
+      msg.append(meta)
       thread.append(msg)
      }
-     thread.scrollTop=thread.scrollHeight
+     if(stick)thread.scrollTop=thread.scrollHeight
      previous=t.updated_at
+    }
+    for(const tick of thread.querySelectorAll('.receipt')){
+     const read=Number(tick.closest('[data-mid]').dataset.mid)<=t.player_read_id
+     if(tick.dataset.read===String(read))continue
+     tick.dataset.read=String(read)
+     tick.title=read?'Прочитано игроком':'Отправлено'
+     tick.setAttribute('role','img');tick.setAttribute('aria-label',tick.title)
+     tick.innerHTML='<svg width="20" height="14" viewBox="0 0 20 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 7l4 4 8-9'+(read?' M10 10l1 1 8-9':'')+'"/></svg>'
     }
    }
    el('status').textContent=''

@@ -714,3 +714,58 @@ a.player-line:hover b{text-decoration:underline}
  .player-line b{font-size:14px}
  .player-line>div:last-child{max-width:43%}
 }
+
+/* Navigation and player list */
+html{scrollbar-gutter:stable}
+#dashboard nav{background:transparent;box-shadow:none;isolation:isolate}
+#dashboard nav::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:#171c28cf;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);pointer-events:none}
+@media(max-width:820px){
+ #dashboard #links{background:#171c28d9;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:0;box-shadow:none}
+}
+#players :is(.card,td,th,input,select,button,.facts>div,.scroll,.history-row),#dashboard .split,#dashboard .split :is(.dialogs,.chatbar,.ticket,select,button,textarea,.choices){border:0;box-shadow:none}
+#players .player-row{cursor:pointer}
+#players .player-row:hover,#players .player-row:focus-within{background:#222937}
+#players .player-row td:first-child{border-radius:12px 0 0 12px}
+#players .player-row td:last-child{border-radius:0 12px 12px 0}
+#dashboard :is(.split,#players) :focus-visible{outline:2px solid #ffcd00;outline-offset:-2px}
+/* Support */
+.chat-heading{display:flex;align-items:center;justify-content:space-between;padding:15px 16px}
+#ops .chat-heading h2{margin:0;padding:0}
+#dashboard .chat-heading .choose{padding:7px 10px;min-height:32px;background:#1e2431;color:#c3ccde;font:550 13px Onest;gap:12px}
+.chatlist{padding:0 7px 8px}
+.chatlist a.ticket{padding:13px 10px;border-radius:15px}
+.chatlist a.ticket[aria-current]{background:#272e3d}
+.chatbar .subject{flex:1;overflow-wrap:anywhere}
+#ops .chatbar h2{font-size:14px;line-height:1.45;margin:0 0 3px}
+.chatbar select{background:#222938;color:#ffda4c;border-radius:14px}
+.conversation{background:#10141c}
+.chatbar{background:#191e29}
+.conversation .thread{gap:7px}
+.conversation .thread>div{padding:9px 13px 6px;max-width:min(84%,490px);font:450 15px/1.45 Onest;flex:none}
+.conversation .thread .mine{background:#3a321b;color:#fff9e6}
+.conversation .thread small{display:flex;align-items:center;justify-content:flex-end;gap:5px;margin:4px 0 0;font:500 11px Onest;color:#a8b3c7}
+.thread .mine small{color:#d7cba8}
+.receipt{display:flex}
+.receipt[data-read=true]{color:#ffda41}
+#dashboard .thread button.photo-open{background:none;display:block;padding:0;margin:0 auto 5px;cursor:zoom-in;max-width:100%}
+#dashboard .thread .photo-open img{margin:0;max-width:min(100%,340px);border-radius:12px}
+.photo-view{background:transparent;border:0;padding:0;max-width:96vw;max-height:92dvh;box-shadow:none}
+.photo-view::backdrop{background:#05070cd9;backdrop-filter:blur(7px)}
+.photo-view img{display:block;max-height:90dvh;max-width:95vw;object-fit:contain}
+.photo-view button,#dashboard .attachment button{position:absolute;right:6px;top:6px;border-radius:50%;background:#0d1017df;color:white;padding:0;width:32px;height:32px;font:22px Onest;border:none}
+.attachment:not(:empty){position:relative;width:76px;margin:10px 20px 0}
+.attachment img{display:block;width:76px;height:76px;object-fit:cover;border-radius:14px}
+#dashboard .attachment button{right:-6px;top:-6px;width:24px;height:24px;background:#363f52;font-size:17px}
+.chat-error:not(:empty){color:#ff9999;padding:8px 18px;font-size:13px}
+#ops .conversation form{margin:8px 14px 14px;padding:5px;gap:2px;background:#202634;border-radius:26px;flex-wrap:nowrap}
+#ops .conversation form[hidden],#ops .conversation input[hidden]{display:none}
+#ops .conversation form button{display:grid;place-items:center;flex:none;width:42px;height:42px;min-height:0;border-radius:50%;padding:0;background:none;color:#b8c2d5}
+#ops .conversation form button.send{background:#ffcd00;color:#11141b}
+#ops .conversation form button:hover{filter:brightness(1.12)}
+#ops .conversation form textarea{background:none;padding:10px 6px;min-height:42px;height:42px;max-height:140px;line-height:22px;outline:none}
+@supports(field-sizing:content){#ops .conversation form textarea{field-sizing:content;height:auto}}
+@media(max-width:820px){
+ .conversation .thread{padding:12px}
+ #ops .conversation form{margin:6px 7px 8px}
+ #ops .chatbar h2{font-size:12px}
+}
