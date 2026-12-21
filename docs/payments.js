@@ -1,7 +1,7 @@
-import {portrait,balanceLabel} from './players.js?v=profile2'
-import {icon} from './overview.js?v=profile2'
+import {portrait,balanceLabel} from './players.js?v=person1'
+import {icon} from './overview.js?v=person1'
 
-const kinds={admin_credit:'Начисление',deposit:'Пополнение',sale:'Продажа подарка',win:'Выигрыш',stake:'Ставка',level_reward:'Награда уровня',withdrawal:'Вывод',withdraw:'Вывод',gift:'Выдача подарка',gift_win:'Выигрыш NFT',gift_stake:'Ставка подарком',gram_in:'Ввод GRAM',gram_out:'Вывод GRAM',stars_out:'Вывод звёзд',stars_in:'Ввод звёзд'}
+const kinds={gift_in:'Внос подарка',gift_out:'Вывод подарка',nft_in:'Внос NFT',nft_out:'Вывод NFT',admin_credit:'Начисление',deposit:'Пополнение',sale:'Продажа подарка',win:'Выигрыш',stake:'Ставка',level_reward:'Награда уровня',withdrawal:'Вывод',withdraw:'Вывод',gift:'Выдача подарка',gift_win:'Выигрыш NFT',gift_stake:'Ставка подарком',gram_in:'Ввод GRAM',gram_out:'Вывод GRAM',stars_out:'Вывод звёзд',stars_in:'Ввод звёзд'}
 const states={paid:'Выполнено',pending:'Ожидает',processing:'В работе',rejected:'Отклонено',cancelled:'Отменено'}
 const symbols={XTR:'star.png',RUB:'rub.svg',GRAM:'gramm.png',USD:'usd.svg'}
 const date=v=>new Date(v).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})
@@ -91,7 +91,7 @@ function method(t){
 }
 function amount(t){
  const b=el('strong',t.amount<0?'negative':'positive',t.amount<0?'−':'+')
- b.append(t.category==='gift'?'1 шт.':money(Math.abs(t.amount)))
+ b.append(t.category==='gift'||t.unit==='NFT'?(t.method?.toUpperCase()==='GIFT'?'1 подарок':'1 шт.'):money(Math.abs(t.amount)))
  return b
 }
 export function details(t){
@@ -111,17 +111,17 @@ export function details(t){
  d.onclose=()=>d.remove()
  document.body.append(d);d.showModal()
 }
-export async function payments(client,valid,root=document.getElementById('ops'),uid='',stats){
+export async function payments(client,valid,root=document.getElementById('ops')){
  root.hidden=false
  root.innerHTML='<div class="tx"><div class="tx-tabs"></div><div class="tx-counts"></div><div class="tx-filter"><label><svg class="work-icon" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" aria-label="Поиск операций" placeholder="Поиск по ID, @username или хешу" maxlength="100"></label></div><div class="tx-table"><div class="tx-row tx-head"><span>ID</span><span>Пользователь</span><span>Тип</span><span>Способ</span><span>Сумма</span><span>Дата и время</span><span>Статус</span></div><div class="tx-list"></div></div><div class="tx-info" role="status"></div><button class="tx-more" hidden>Показать ещё ⌄</button></div>'
  const find=s=>root.querySelector(s),more=find('.tx-more'),list=find('.tx-list'),info=find('.tx-info')
  let seq=0,timer,methods
- const filters={player:uid,section:'',tab:'',q:'',kind:'',method:'',unit:'',days:''}
+ const filters={tab:'',q:'',kind:'',method:'',unit:'',days:''}
  function reset(){
   clearTimeout(timer)
   load(false)
  }
- const tabs=uid?[['','Все операции'],['cash','Платежи','payments'],['games','Апгрейды','gifts'],['internal','Внутренние','balance']]:[['','Все операции'],['in','Пополнения','deposits'],['out','Выводы','withdrawals']]
+ const tabs=[['','Все операции'],['in','Пополнения','deposits'],['out','Выводы','withdrawals']]
  for(const [key,name,symbol] of tabs){
   const btn=el('button')
   if(symbol)btn.innerHTML=icon(symbol)
@@ -129,7 +129,7 @@ export async function payments(client,valid,root=document.getElementById('ops'),
   btn.setAttribute('aria-pressed',String(!key))
   btn.onclick=()=>{
    for(const node of find('.tx-tabs').children)node.setAttribute('aria-pressed',String(btn===node))
-   filters[uid?'section':'tab']=key;reset()
+   filters.tab=key;reset()
   }
   find('.tx-tabs').append(btn)
  }
@@ -143,10 +143,10 @@ export async function payments(client,valid,root=document.getElementById('ops'),
   dropdown(select)
   return select
  }
- const external=['deposit','withdraw','withdrawal','gram_out','gram_in','stars_out','stars_in']
- field('kind','Все типы',uid?kinds:Object.fromEntries(external.map(k=>[k,kinds[k]])))
+ const external=['gift_in','gift_out','nft_in','nft_out','deposit','withdraw','withdrawal','gram_out','gram_in','stars_out','stars_in']
+ field('kind','Все типы',Object.fromEntries(external.map(k=>[k,kinds[k]])))
  methods=field('method','Все способы',{})
- field('unit','Все валюты',{XTR:'Stars',USD:'USD',RUB:'RUB',GRAM:'GRAM',...(uid?{NFT:'NFT'}:{})})
+ field('unit','Все валюты',{XTR:'Stars',USD:'USD',RUB:'RUB',GRAM:'GRAM',NFT:'NFT'})
  field('days','Период',{1:'Сегодня',7:'7 дней',30:'30 дней',90:'90 дней'})
  find('input').oninput=e=>{
   filters.q=e.target.value.trim().replace(/^[@#]/,'')
@@ -171,17 +171,9 @@ export async function payments(client,valid,root=document.getElementById('ops'),
   more.disabled=false
   if(error||!data){info.textContent='Не удалось загрузить операции';return}
   if(methods.options.length===1)for(const m of data.methods||[])methods.add(new Option(m,m))
-  if(stats&&data.stats&&!stats.dataset.loaded){
-   const v=data.stats
-   stats.dataset.loaded='1'
-   for(const [title,value] of [['Пополнено',money(v.inflow)],['Выведено',money(v.outflow)],['На выводе',money(v.pending)],['Подарков',v.inventory],['Стоимость подарков',money(v.worth)],['Апгрейдов',v.rounds],['Побед',v.wins],['Доля побед',v.rounds?(100*v.wins/v.rounds).toLocaleString('ru',{maximumFractionDigits:1})+'%':'—'],['Ставки',money(v.wagered)],['Выигрыши',money(v.won)],['Начислено вручную',money(v.credits)],['Продажи подарков',money(v.sold)],['Награды',money(v.rewards)]]){
-    const box=el('div'),b=el('strong')
-    b.append(value);box.append(el('small','',title),b);stats.append(box)
-   }
-  }
   const counts=find('.tx-counts')
   counts.replaceChildren()
-  for(const [key,title,value] of [['payments','Всего операций',data.total],['deposits',uid?'Зачислений':'Пополнений',data.credits],['withdrawals','Выводов',data.payouts],['balance','Общий оборот',money(data.volume)]]){
+  for(const [key,title,value] of [['payments','Всего операций',data.total],['deposits','Пополнений',data.credits],['withdrawals','Выводов',data.payouts],['balance','Общий оборот',money(data.volume)]]){
    const box=el('div')
    box.innerHTML=icon(key)
    box.append(el('small','',title))
@@ -194,4 +186,82 @@ export async function payments(client,valid,root=document.getElementById('ops'),
  }
  more.onclick=()=>load(true)
  await load(false)
+}
+
+export async function playerHistory(client,valid,root,uid,stats){
+ root.innerHTML=`<div class="history-tabs"><button type="button">Транзакции</button><button type="button">История игр</button></div>
+ <div class="history-list"></div><p role="status"></p><button class="history-more" hidden>Показать ещё</button>`
+ const [cash,games]=root.querySelectorAll('.history-tabs button')
+ const list=root.querySelector('.history-list'),out=root.querySelector('p'),more=root.querySelector('.history-more')
+ let game=false,seq=0
+ function asset(g,amount){
+  const box=el('span','asset')
+  if(g?.image?.startsWith('catalog_export/'))box.append(image('https://orsplay.github.io/SHADROP/'+g.image))
+  const value=el('span')
+  if(g)value.append(el('b','',g.name),el('small','',balanceLabel(amount)))
+  else value.append(money(amount))
+  box.append(value)
+  return box
+ }
+ function round(r){
+  const entry=el('details','round'),head=el('summary','history-row')
+  const title=el('span')
+  title.append(el('b','','Апгрейд'),el('small','',date(r.created_at)))
+  const stake=asset(r.spent_item,r.stake)
+  const target=asset(r.prize?{name:r.prize,image:r.image}:null,r.target)
+  head.append(title,stake,el('span','arrow','→'),target,el('b',r.won?'positive':'negative',r.won?'Победа':'Проигрыш'))
+  entry.append(head)
+  const body=el('div','round-info')
+  body.append(el('span','','Ставка · '+balanceLabel(r.stake)),el('span','','Выигрыш · '+balanceLabel(r.won?r.target:0)))
+  if(r.collection)body.append(el('span','',r.collection))
+  for(const gift of r.spent_item?.items||[])body.append(asset(gift,gift.price*3))
+  body.append(el('small','','ID '+r.request))
+  entry.append(body)
+  return entry
+ }
+ function transaction(t){
+  const row=el('button','history-row payment')
+  const title=el('span')
+  const gift=t.unit==='NFT'||/^(gift|nft)$/i.test(t.method)
+  const type=t.category==='out'?'Вывод':'Пополнение'
+  title.append(el('b','',type),el('small','',date(t.created_at)))
+  row.append(title,gift?el('span','',t.item||(/nft/i.test(t.method)?'NFT':'Подарок')):method(t),amount(t),el('span','tx-tag '+t.status,states[t.status]||t.status))
+  row.onclick=()=>details(t)
+  return row
+ }
+ function summary(v){
+  if(!v||stats.dataset.loaded)return
+  stats.dataset.loaded='1'
+  const extra=el('details','extra-stats')
+  extra.append(el('summary','','Подробная статистика'))
+  const grid=el('div','facts')
+  extra.append(grid)
+  stats.after(extra)
+  for(const [label,value] of [['Пополнено',money(v.inflow)],['Выведено',money(v.outflow)],['На выводе',money(v.pending)],['Подарков',v.inventory],['Стоимость подарков',money(v.worth)],['Апгрейдов',v.rounds],['Побед',v.wins],['Проигрышей',v.rounds-v.wins],['Доля побед',v.rounds?(100*v.wins/v.rounds).toLocaleString('ru',{maximumFractionDigits:1})+'%':'—'],['Ставки',money(v.wagered)],['Выигрыши',money(v.won)],['Начислено вручную',money(v.credits)],['Продажи',money(v.sold)],['Награды',money(v.rewards)]]){
+   const cell=el('div'),b=el('strong')
+   b.append(value);cell.append(el('small','',label),b)
+   ;(stats.children.length<6?stats:grid).append(cell)
+  }
+ }
+ async function load(append=false){
+  const current=++seq
+  cash.setAttribute('aria-pressed',String(!game))
+  games.setAttribute('aria-pressed',String(game))
+  if(!append)list.replaceChildren()
+  more.hidden=true;out.textContent='Загрузка…'
+  const offset=list.childElementCount
+  const {data,error}=game?await client.rpc('shadrop_game_history',{pid:uid,skip_rows:offset}):
+   await client.rpc('shadrop_payments',{filters:{player:uid,section:'cash',offset}})
+  if(!valid())return
+  summary(data?.stats)
+  if(current!==seq)return
+  if(error||!data){out.textContent='Не удалось загрузить историю';return}
+  list.append(...data.items.map(game?round:transaction))
+  out.textContent=data.total?'':game?'Игрок ещё не играл':'Пополнений и выводов пока нет'
+  more.hidden=list.childElementCount>=data.total
+ }
+ cash.onclick=()=>{game=false;load()}
+ games.onclick=()=>{game=true;load()}
+ more.onclick=()=>load(true)
+ await load()
 }

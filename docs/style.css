@@ -632,3 +632,60 @@ dialog.tx-detail{margin:auto;background:#161b25;color:white;border:1px solid #30
 .project-settings footer{grid-column:1/-1;display:flex;align-items:center;justify-content:flex-end;gap:16px;flex-wrap:wrap}
 #dashboard .project-settings footer button{background:#ffcd00;color:#0d1017;padding:14px 22px;border-radius:14px}
 @media(max-width:820px){#ops .project-settings{grid-template-columns:minmax(0,1fr)}.project-settings .modes{grid-area:auto}.project-settings .card{padding:15px}.project-settings footer button{width:100%}}
+
+#players .identity-card,.personal{padding:22px;border:0;border-radius:20px;background:#151923}
+#players .identity-card>button:first-child{padding:0;background:none;color:#abb5ca;font:500 13px Onest;border:none}
+.identity-card .player-head{gap:14px;margin:16px 0 22px}
+.identity-card .player-head h2{font-size:20px;overflow-wrap:anywhere}
+.identity-card .player-head>div{min-width:0}
+.identity-card .player-head>span:last-child{font:600 12px Onest;color:#60ea9d}
+.identity-card .player-head.blocked>span:last-child{color:#ff7373}
+#players .identity-card .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 10px}
+#players .identity-card .facts>div{background:none;border:0;padding:0}
+#players .identity-card .facts strong{font:650 16px Onest;color:white;padding-top:4px}
+#players .identity-card .facts small{color:#94a0b7}
+#players .extra-stats{padding:12px 0 0;margin-top:16px;border:0;border-top:1px solid #292f3c;background:none}
+.extra-stats summary{color:#abb5ca;cursor:pointer;font:550 14px Onest}
+.extra-stats[open] summary{margin-bottom:16px}
+#players .identity-card .commands{margin:18px 0 0;gap:8px}
+#players .identity-card .commands button{font:650 13px Onest;border-radius:12px}
+#players .identity-card .commands button:not(:first-child){background:#242a36;color:white}
+#players .identity-card .commands button.danger{color:#ff8383}
+.identity-card .facts>div:first-child{grid-column:auto}
+#players .identity-card .extra-stats summary{background:none;border:0;padding:4px 0}
+.history-tabs{display:flex;gap:22px;border-bottom:1px solid #2a303d}
+#players .history-tabs button{font:650 15px Onest;background:none;box-shadow:none;color:#939eb6;border:0;border-radius:0;padding:0 0 14px}
+#players .history-tabs button[aria-pressed=true]{color:#ffcd00;box-shadow:inset 0 -2px #ffcd00}
+#players .round,#players .history-row{background:none;border:0;box-shadow:none;border-radius:0;margin:0;padding:0}
+#players .history-row{display:grid;grid-template-columns:1fr 1.15fr auto 1.15fr 100px;align-items:center;text-align:left;gap:14px;width:100%;padding:16px 0;cursor:pointer;font:550 14px Onest;color:white;list-style:none}
+#players .history-row.payment{grid-template-columns:1fr 1fr 1fr auto}
+.history-row::-webkit-details-marker{display:none}
+.history-list>*+*{border-top:1px solid #262c38!important}
+.history-row span,.round-info span{color:inherit;min-width:0;overflow-wrap:anywhere}
+.history-row b,.personal .asset b{font:650 14px Onest}
+.history-row small,.round-info small{display:block;color:#9da9bf;font:500 12px Onest;margin-top:3px}
+.history-row .arrow{color:#919bb0}
+.personal .positive{color:#56e498}
+.personal .negative{color:#ff7676}
+.history-row strong{padding:0;font:650 14px Onest;gap:3px}
+.history-row>:last-child{justify-self:end}
+.personal .asset{display:flex;gap:8px;align-items:center}
+.asset>img{width:36px;height:36px;object-fit:contain}
+.round-info{padding:14px;display:flex;flex-wrap:wrap;align-items:center;gap:14px;background:#10141d;border-radius:14px;margin-bottom:12px;font:500 13px Onest;overflow-wrap:anywhere}
+.round-info small{width:100%}
+.personal p:empty{display:none}
+.personal p{text-align:center;padding:18px 0}
+#players .history-more:not([hidden]){display:block;margin:10px auto;background:#282f3e;color:white}
+@media(max-width:720px){
+ #players .identity-card .facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #players .identity-card .facts strong{font-size:14px}
+ #players .identity-card,#players .personal{padding:15px}
+ #players .history-row,#players .history-row.payment{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px 6px}
+ .history-row>:first-child{grid-column:1/3}
+ .history-row>:last-child{grid-area:1/3}
+ .history-row.payment>:nth-child(2){grid-column:1/3}
+ .history-row.payment strong{justify-self:end}
+ .history-row .asset>img{width:26px;height:26px}
+ .history-row .asset b{font-size:12px}
+ #players .history-tabs button{font-size:14px}
+}

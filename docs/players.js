@@ -1,4 +1,4 @@
-import {payments} from './payments.js?v=profile2'
+import {playerHistory} from './payments.js?v=person1'
 const get=id=>document.getElementById(id)
 const stamp=time=>new Date(time).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})
 const usd=n=>(n/100).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+' $'
@@ -143,10 +143,12 @@ export async function loadPlayers(client,view,valid,owner,actionForm){
   if(selected){
    const {rows}=await result(client.from('shadrop_players').select(sources.users[1]).eq('telegram_id',selected))
    if(!valid())return
+   get('title').textContent='Профиль игрока'
    const player=rows[0],info=card()
+   info.classList.add('identity-card')
    info.append(button('← Все игроки',()=>location.hash='users'))
    if(!player){status.textContent='Игрок не найден';return}
-   const head=node('div');head.className='player-head'
+   const head=node('div');head.className=player.blocked?'player-head blocked':'player-head'
    const avatar=portrait(player)
    const who=node('div')
    who.append(node('h2',player.first_name),node('p',(player.username?'@'+player.username+' · ':'')+'ID '+selected))
@@ -187,8 +189,8 @@ export async function loadPlayers(client,view,valid,owner,actionForm){
    }
    const activity=card()
    activity.classList.add('personal')
-   await Promise.all([payments(client,valid,activity,selected,stats),...['gifts','tickets','audit'].map(k=>listing(k,card(),selected,10))])
+   await Promise.all([playerHistory(client,valid,activity,selected,stats),...['gifts','tickets','audit'].map(k=>listing(k,card(),selected,10))])
   }else await listing(view,card())
-  if(valid())status.textContent='Обновлено в '+new Date().toLocaleTimeString('ru')
+  if(valid())status.textContent=selected?'':'Обновлено в '+new Date().toLocaleTimeString('ru')
  }catch{error()}
 }
