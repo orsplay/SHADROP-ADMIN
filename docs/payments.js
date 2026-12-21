@@ -1,5 +1,5 @@
-import {portrait,balanceLabel} from './players.js?v=person1'
-import {icon} from './overview.js?v=person1'
+import {portrait,balanceLabel} from './players.js?v=panels1'
+import {icon} from './overview.js?v=panels1'
 
 const kinds={gift_in:'Внос подарка',gift_out:'Вывод подарка',nft_in:'Внос NFT',nft_out:'Вывод NFT',admin_credit:'Начисление',deposit:'Пополнение',sale:'Продажа подарка',win:'Выигрыш',stake:'Ставка',level_reward:'Награда уровня',withdrawal:'Вывод',withdraw:'Вывод',gift:'Выдача подарка',gift_win:'Выигрыш NFT',gift_stake:'Ставка подарком',gram_in:'Ввод GRAM',gram_out:'Вывод GRAM',stars_out:'Вывод звёзд',stars_in:'Ввод звёзд'}
 const states={paid:'Выполнено',pending:'Ожидает',processing:'В работе',rejected:'Отклонено',cancelled:'Отменено'}

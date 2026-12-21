@@ -1,4 +1,4 @@
-import {playerHistory} from './payments.js?v=person1'
+import {playerHistory} from './payments.js?v=panels1'
 const get=id=>document.getElementById(id)
 const stamp=time=>new Date(time).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})
 const usd=n=>(n/100).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+' $'
@@ -40,7 +40,7 @@ async function result(req){
 const sources={
  users:['shadrop_players','telegram_id,username,first_name,balance_thirds,last_login,created_at,blocked,block_reason,photo_url','last_login','Пользователи'],
  payments:['shadrop_transactions','id,telegram_id,type,amount,currency,created_at','id','Транзакции'],
- gifts:['shadrop_inventory','id,telegram_id,name,collection,price,acquired_at','id','Подарки'],
+ gifts:['shadrop_inventory','id,telegram_id,name,collection,image,price,acquired_at','id','Подарки'],
  audit:['shadrop_actions','telegram_id,kind,detail,created_at','created_at','Действия команды'],
  tickets:['shadrop_tickets','id,subject,status,updated_at','updated_at','Обращения'],
 }
@@ -69,12 +69,48 @@ function profileLink(p){
  b.append(node('small',(p.username?'@'+p.username+' · ':'')+p.telegram_id))
  return b
 }
+function giftLabel(g){
+ const label=node('div'),title=node('div')
+ label.className='gift-label'
+ if(g.image?.startsWith('catalog_export/')){
+  const img=node('img')
+  img.alt='';img.loading='lazy'
+  img.onerror=()=>img.remove()
+  img.src='https://orsplay.github.io/SHADROP/'+g.image
+  label.append(img)
+ }
+ title.append(node('b',g.name))
+ if(g.collection&&g.collection!=='SHADROP')title.append(node('small',g.collection))
+ label.append(title)
+ return label
+}
+function playerList(box,kind,rows){
+ const gifts=kind==='gifts'
+ if(!rows.length){box.append(node('p',gifts?'Инвентарь пуст':'Игрок пока не обращался в поддержку'));return}
+ for(const item of rows){
+  const line=node(gifts?'div':'a')
+  line.className='player-line'
+  if(gifts){
+   const value=node('div')
+   value.append(node('b',balanceLabel(item.price*3)),node('small','Получен '+stamp(item.acquired_at)))
+   line.append(giftLabel(item),value)
+  }else{
+   line.href='#support/'+item.id
+   const title=node('div'),status=node('div')
+   title.append(node('b',item.subject),node('small','Заявка #'+item.id+' · '+stamp(item.updated_at)))
+   const state=node('small',({open:'Открыта',closed:'Закрыта',progress:'В работе',waiting:'Ждём игрока'})[item.status]||item.status)
+   state.className='ticket-'+item.status
+   status.append(state,node('b','Открыть чат →'))
+   line.append(title,status)
+  }
+  box.append(line)
+ }
+}
 function fields(kind,items){
  const id=r=>button(r.telegram_id,()=>openPlayer(r.telegram_id))
  if(kind==='users')return [['Игрок','Баланс','Регистрация','Последний вход'],items.map(p=>[profileLink(p),balanceLabel(p.balance_thirds),stamp(p.created_at),stamp(p.last_login)]),'Пока нет игроков']
  if(kind==='audit')return [['Действие','Детали','Дата'],items.map(e=>[types[e.kind]||e.kind,e.detail,stamp(e.created_at)]),'Действий пока нет']
- if(kind==='tickets')return [['Тема','Статус','Обновлено'],items.map(t=>[button('#'+t.id+' '+t.subject,()=>location.hash='support/'+t.id),({open:'Открыта',closed:'Закрыта',progress:'В работе',waiting:'Ждём игрока'})[t.status],stamp(t.updated_at)]),'Нет обращений']
- if(kind==='gifts')return [['Telegram ID','Подарок','Коллекция','Цена ★','Получен'],items.map(g=>[id(g),g.name,g.collection,g.price,stamp(g.acquired_at)]),'Инвентарь пуст']
+ if(kind==='gifts')return [['Telegram ID','Подарок','Цена ★','Получен'],items.map(g=>[id(g),giftLabel(g),g.price,stamp(g.acquired_at)]),'Инвентарь пуст']
  return [['Telegram ID','Операция','Сумма','Дата'],items.map(t=>[id(t),types[t.type]||t.type,balanceLabel(t.amount*(t.currency==="USDT"?2:t.currency==="THIRD"?1:3)),stamp(t.created_at)]),'Пока нет транзакций']
 }
 export async function loadPlayers(client,view,valid,owner,actionForm){
@@ -89,7 +125,10 @@ export async function loadPlayers(client,view,valid,owner,actionForm){
  async function listing(kind,container,uid=null,limit=15){
   const [name,columns,sort,label]=sources[kind]
   const top=node('section'),box=node('div')
-  top.append(node('h2',label))
+  const personalList=uid&&(kind==='gifts'||kind==='tickets')
+  const heading=node('h2',personalList?(kind==='gifts'?'Инвентарь игрока':'Заявки в поддержку'):label)
+  if(personalList)container.classList.add('player-list')
+  top.append(heading)
   container.append(top,box)
   let seq=0,search='',timer
   if(kind==='users'&&view==='users'){
@@ -120,7 +159,10 @@ export async function loadPlayers(client,view,valid,owner,actionForm){
    const {rows,total}=await result(request.range(index*limit,index*limit+limit-1))
    if(!valid()||ticket!==seq)return
    box.replaceChildren()
-   table(box,...fields(kind,rows))
+   if(personalList){
+    heading.replaceChildren(kind==='gifts'?'Инвентарь игрока':'Заявки в поддержку',node('small',total??rows.length))
+    playerList(box,kind,rows)
+   }else table(box,...fields(kind,rows))
    if(total>limit){
     const footer=node('footer')
     const prev=button('← Назад',()=>page(index-1).catch(error))

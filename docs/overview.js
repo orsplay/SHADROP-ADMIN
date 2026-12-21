@@ -1,5 +1,5 @@
-import {details} from './payments.js?v=person1'
-import {balanceLabel} from './players.js?v=person1'
+import {details} from './payments.js?v=panels1'
+import {balanceLabel} from './players.js?v=panels1'
 
 const paths={
  users:'M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2 M12.5 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M16 3.5a4 4 0 0 1 0 7.5 M17 14a6 6 0 0 1 5 6',
