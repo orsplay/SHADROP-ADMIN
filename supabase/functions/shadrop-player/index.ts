@@ -34,6 +34,37 @@ async function validate(raw:string){
  const fingerprint=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",data)),b=>b.toString(16).padStart(2,"0")).join("")
  return {tid:u.id,uname:u.username||null,fname:u.first_name,photo:u.photo_url?.startsWith("https://")?u.photo_url:null,fingerprint}
 }
+const photoRetry=new Map<number,number>()
+async function fillAvatar(db:ReturnType<typeof createClient>, user:{telegram_id:number;photo_url?:string}){
+ const id=user.telegram_id
+ const token=Deno.env.get("SHADROP_AVATAR_BOT_TOKEN")
+ if(!token||!Number.isSafeInteger(id)||(photoRetry.get(id)||0)>Date.now())return
+ if(photoRetry.size>=2000)photoRetry.delete(photoRetry.keys().next().value!)
+ photoRetry.set(id,Date.now()+300000)
+ const signal=AbortSignal.timeout(3500)
+ const options={signal,redirect:"error" as const}
+ const api="https://api.telegram.org/bot"+token+"/"
+ const photos=await (await fetch(api+"getUserProfilePhotos?limit=1&user_id="+id,options)).json()
+ const sizes=photos.result?.photos?.[0]
+ if(!sizes?.length)return
+ const size=sizes.find((s:{width:number})=>s.width>=240)||sizes[0]
+ const file=await (await fetch(api+"getFile?file_id="+encodeURIComponent(size.file_id),options)).json()
+ const path=file.result?.file_path
+ if(!path||!/^photos\/[\w.-]+\.jpe?g$/i.test(path)||file.result.file_size>1048576)return
+ const res=await fetch("https://api.telegram.org/file/bot"+token+"/"+path,options)
+ if(!res.ok)return
+ const bytes=new Uint8Array(await res.arrayBuffer())
+ if(bytes.length>1048576||bytes[0]!==255||bytes[1]!==216)return
+ const bucket=db.storage.from("player-avatars")
+ const name=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(size.file_unique_id))),b=>b.toString(16).padStart(2,"0")).join("")+".jpg"
+ const upload=await bucket.upload(name,bytes,{contentType:"image/jpeg"})
+ if(upload.error && (upload.error as any).statusCode!=409 && upload.error.message!=="The resource already exists")return
+ const photo_url=bucket.getPublicUrl(name).data.publicUrl
+ if(!user.photo_url)await db.from("shadrop_players").update({photo_url}).eq("telegram_id",id).is("photo_url",null)
+ return photo_url
+}
+
+
 Deno.serve(async req=>{
  const source=req.headers.get("Origin")
  const origin=source==="https://shadrop.com"||source==="https://www.shadrop.com"?source:"https://orsplay.github.io"
@@ -56,11 +87,16 @@ const reply=(body:unknown,status=200)=>Response.json(body,{status,headers})
   const secret=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS")||"{}").default
   const db=createClient(Deno.env.get("SUPABASE_URL")!,secret,{auth:{persistSession:false,autoRefreshToken:false}})
   const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes.encode(session))),b=>b.toString(16).padStart(2,"0")).join("")
-  const {data,error}=await db.rpc("shadrop_player_request",{session_hash:hash,identity_data:identity,cmd:identity?{action:"state"}:body.cmd})
+  const avatarOnly=!identity&&body.cmd?.action==="avatar"
+  const {data,error}=await db.rpc("shadrop_player_request",{session_hash:hash,identity_data:identity,cmd:identity||avatarOnly?{action:"state"}:body.cmd})
   if(error){
    if(error.message==="expired")return reply({},401)
    if(["slow","limit","closed","ticket"].includes(error.message))return reply({error:error.message},409)
    return reply({error:"database"},503)
+  }
+  if(avatarOnly){
+   const url=data?.user?await fillAvatar(db,data.user).catch(()=>null):null
+   return reply({url:url||null})
   }
   return reply(identity?{...data,session}:data)
  }catch{return reply({},503)}
