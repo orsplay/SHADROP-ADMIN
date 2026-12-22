@@ -1,4 +1,16 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.1"
+import {createRemoteJWKSet,jwtVerify} from "npm:jose@6"
+const telegramKeys=createRemoteJWKSet(new URL("https://oauth.telegram.org/.well-known/jwks.json"))
+async function webIdentity(token:string){
+ if(typeof token!=="string"||token.length>16384)throw Error()
+ const {payload:p}=await jwtVerify(token,telegramKeys,{
+  issuer:"https://oauth.telegram.org",audience:bot,algorithms:["RS256"],
+  requiredClaims:["exp","iat","sub"],maxTokenAge:"5m",clockTolerance:10
+ })
+ if(typeof p.id!=="number"||!Number.isSafeInteger(p.id)||p.id<=0||typeof p.name!=="string")throw Error()
+ const fingerprint=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes.encode(token.split(".")[1]))),b=>b.toString(16).padStart(2,"0")).join("")
+ return {tid:p.id,uname:typeof p.preferred_username==="string"?p.preferred_username:null,fname:p.name,photo:typeof p.picture==="string"&&p.picture.startsWith("https://")?p.picture:null,fingerprint}
+}
 const bot="8248925783"
 const bytes=new TextEncoder()
 const pk="e7bf03a2fa4602af4580703d88dda5bb59f32ed8b02a56c187fe7d34caed242d"
@@ -32,8 +44,8 @@ const reply=(body:unknown,status=200)=>Response.json(body,{status,headers})
  let body,identity=null,session
  try{
   body=await req.json()
-  if(body.init_data){
-   identity=await validate(body.init_data)
+  if(body.init_data||body.id_token){
+   identity=body.id_token?await webIdentity(body.id_token):await validate(body.init_data)
    session=crypto.randomUUID()+crypto.randomUUID()
   } else {
    session=body.session
