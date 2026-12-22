@@ -49,7 +49,7 @@ Deno.serve(async req=>{
   const k=/^web_([\w-]{43})$/.exec(command[1]||"")?.[1]
   if(k&&msg.from?.id===who){
     if(!await login({op:"start",k,who,first_name:msg.from.first_name,username:msg.from.username||null}))return ok()
-    return send("Вход на shadrop.com\n\nКод вкладки: "+k.slice(0,6)+"\n\nПодтвердите вход в течение 5 минут, только если сами открыли сайт и код совпадает. Если ссылку прислали вам, не нажимайте кнопку.",{text:"Подтвердить вход",callback_data:"approve:"+k})
+    return send("Вход на shadrop.com\n\nПодтвердите вход в течение 5 минут, только если вы сами нажали «Войти» на shadrop.com. Если ссылку прислали вам, не нажимайте кнопку.",{text:"Подтвердить вход",callback_data:"approve:"+k})
   }
   return send("Добро пожаловать в SHADROP!",{text:"Открыть SHADROP",web_app:{url:"https://shadrop.com/"}})
 })
