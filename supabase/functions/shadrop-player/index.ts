@@ -60,7 +60,7 @@ async function fillAvatar(db:ReturnType<typeof createClient>, user:{telegram_id:
  const upload=await bucket.upload(name,bytes,{contentType:"image/jpeg"})
  if(upload.error && (upload.error as any).statusCode!=409 && upload.error.message!=="The resource already exists")return
  const photo_url=bucket.getPublicUrl(name).data.publicUrl
- if(!user.photo_url)await db.from("shadrop_players").update({photo_url}).eq("telegram_id",id).is("photo_url",null)
+ await db.from("shadrop_players").update({cached_avatar_url:photo_url}).eq("telegram_id",id)
  return photo_url
 }
 
@@ -97,6 +97,15 @@ const reply=(body:unknown,status=200)=>Response.json(body,{status,headers})
   if(avatarOnly){
    const url=data?.user?await fillAvatar(db,data.user).catch(()=>null):null
    return reply({url:url||null})
+  }
+  if(data?.user){
+   const user=data.user
+   let cached=user.cached_avatar_url
+   if(!cached && (identity || body.cmd?.action==="state")){
+    cached=await fillAvatar(db,user).catch(()=>null)
+   }
+   if(cached)user.photo_url=cached
+   delete user.cached_avatar_url
   }
   return reply(identity?{...data,session}:data)
  }catch{return reply({},503)}
