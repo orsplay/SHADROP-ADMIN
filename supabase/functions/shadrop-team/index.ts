@@ -33,6 +33,24 @@ Deno.serve(async req => {
       if(error)return reply({error:error.message==="closed"?"closed":"invalid"},400)
       return reply(data)
     }
+    if(op==="stars_report"){
+      const id=input.order??null
+      if(id!==null&&(typeof id!=="string"||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id)))return reply({},400)
+      const {data,error}=await db.rpc("shadrop_stars_report",{actor:user.id,order_id:id})
+      if(error||!data)return reply({},error?503:404)
+      if(id)return reply(data)
+      const token=Deno.env.get("SHADROP_AVATAR_BOT_TOKEN")
+      let balance=null
+      if(token){
+        try{
+          const r=await fetch("https://api.telegram.org/bot"+token+"/getMyStarBalance",{method:"POST",signal:AbortSignal.timeout(4500)})
+          const result=await r.json()
+          if(result.ok&&Number.isSafeInteger(result.result?.amount))
+            balance=result.result.amount+(result.result.nanostar_amount??0)/1e9
+        }catch{ /* Keep the ledger available during Telegram outages. */ }
+      }
+      return reply({...data,balance})
+    }
     if(op==="password"){
       if(typeof input.id!=="string"||typeof input.password!=="string"||input.password.length<15||new TextEncoder().encode(input.password).length>72)return reply({},400)
       const {data:target,error}=await db.from("shadrop_staff").select("user_id").eq("role","staff").eq("user_id",input.id).maybeSingle()

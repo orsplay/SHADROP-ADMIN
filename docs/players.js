@@ -1,4 +1,4 @@
-import {playerHistory} from './payments.js?v=chats2'
+import {playerHistory} from './payments.js?v=stars1'
 const get=id=>document.getElementById(id)
 const stamp=time=>new Date(time).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})
 const usd=n=>(n/100).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+' $'

@@ -769,3 +769,10 @@ html{scrollbar-gutter:stable}
  #ops .conversation form{margin:6px 7px 8px}
  #ops .chatbar h2{font-size:12px}
 }
+
+.stars-summary{display:grid;gap:12px}
+.stars-summary header{display:flex;align-items:center;justify-content:space-between;font:600 14px Unbounded,sans-serif}
+.stars-summary header button{font:600 13px Onest,sans-serif;background:#272b37;color:#ffcd00;border-radius:12px;padding:8px 14px}
+.stars-summary .tx-counts>div{display:flex;flex-direction:column;align-items:start;gap:8px;background:linear-gradient(120deg,#212634,#171b26)}
+.stars-summary .tx-counts>div:first-child strong{color:#ffcd00}
+.tx-detail .tx-value{overflow-wrap:anywhere;min-width:0;user-select:text}

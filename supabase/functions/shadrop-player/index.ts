@@ -97,13 +97,13 @@ const reply=(body:unknown,status=200)=>Response.json(body,{status,headers})
   if(!identity&&body.cmd?.action==="stars_invoice"){
    const amount=body.cmd.amount
    const token=Deno.env.get("SHADROP_AVATAR_BOT_TOKEN")
-   if(!token||!starsReady||body.cmd.terms!==terms||body.cmd.accepted!==true||
+   if(!token||!starsReady||body.cmd.terms!==terms||(body.cmd.confirmInTelegram!==true&&body.cmd.accepted!==true)||
       !Number.isSafeInteger(amount)||amount<10||amount>10000)return reply({error:"disabled"},409)
    const {data:payload,error}=await db.rpc("shadrop_stars",{op:"create",session_key:hash,amount})
    if(error||!payload)return reply({error:"invoice"},409)
    const result=await fetch("https://api.telegram.org/bot"+token+"/createInvoiceLink",{
     method:"POST",headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout(8000),
-    body:JSON.stringify({title:"SHADROP",description:"Пополнение баланса на "+amount+" ★",
+    body:JSON.stringify({title:"SHADROP",description:"Пополнение баланса на "+amount+" ★. Подтверждая оплату, вы принимаете соглашение SHADROP (Профиль → Соглашение, раздел 7). Вывод недоступен.",
      payload,currency:"XTR",provider_token:"",prices:[{label:"Баланс SHADROP",amount}]})
    }).then(r=>r.json()).catch(()=>null)
    if(!result?.ok)return reply({error:"invoice"},503)

@@ -1,5 +1,5 @@
-import {portrait,balanceLabel} from './players.js?v=chats2'
-import {icon} from './overview.js?v=chats2'
+import {portrait,balanceLabel} from './players.js?v=stars1'
+import {icon} from './overview.js?v=stars1'
 
 const kinds={gift_in:'Внос подарка',gift_out:'Вывод подарка',nft_in:'Внос NFT',nft_out:'Вывод NFT',admin_credit:'Начисление',deposit:'Пополнение',sale:'Продажа подарка',win:'Выигрыш',stake:'Ставка',level_reward:'Награда уровня',withdrawal:'Вывод',withdraw:'Вывод',gift:'Выдача подарка',gift_win:'Выигрыш NFT',gift_stake:'Ставка подарком',gram_in:'Ввод GRAM',gram_out:'Вывод GRAM',stars_out:'Вывод звёзд',stars_in:'Ввод звёзд'}
 const states={paid:'Выполнено',pending:'Ожидает',processing:'В работе',rejected:'Отклонено',cancelled:'Отменено'}
@@ -94,7 +94,7 @@ function amount(t){
  b.append(t.category==='gift'||t.unit==='NFT'?(t.method?.toUpperCase()==='GIFT'?'1 подарок':'1 шт.'):money(Math.abs(t.amount)))
  return b
 }
-export function details(t){
+export function details(t,team){
  const d=el('dialog','tx-detail')
  d.setAttribute('aria-label','Операция '+t.ref)
  const close=el('button','tx-close','×')
@@ -107,11 +107,50 @@ export function details(t){
   line.append(el('small','',label),value)
   d.append(line)
  }
+ if(team&&t.kind==='stars_in'&&t.hash?.startsWith('stars:')){
+  const note=el('small','','Проверяем платёж…')
+  d.append(note)
+  team({action:'stars_report',order:t.hash.slice(6)}).then(data=>{
+   note.remove()
+   for(const [label,value] of [['Списано в Telegram',data.stars+' ★'],['ID платежа Telegram',data.charge],['Оплата',date(data.paid)],['Возврат',data.review?'Требуется проверка':data.refunded&&date(data.refunded)]]){
+    if(!value)continue
+    const line=el('div')
+    line.append(el('small','',label),el('span','tx-value',value))
+    d.append(line)
+   }
+  }).catch(()=>{note.textContent='Детали Telegram недоступны'})
+ }
  d.querySelector('a').onclick=()=>d.close()
  d.onclose=()=>d.remove()
  document.body.append(d);d.showModal()
 }
-export async function payments(client,valid,root=document.getElementById('ops')){
+async function starsSummary(team,root,valid){
+ const box=el('section','stars-summary')
+ const head=el('header'),refresh=el('button','','Обновить')
+ head.append(el('b','','Telegram Stars'),refresh)
+ const cards=el('div','tx-counts'),note=el('small')
+ box.append(head,cards,note)
+ root.prepend(box)
+ refresh.onclick=async()=>{
+  refresh.disabled=true
+  note.textContent='Загрузка…'
+  try{
+   const {balance,today,total,recent}=await team({action:'stars_report'})
+   if(!valid()||!box.isConnected)return
+   const split=balance!==null&&balance===total
+   cards.replaceChildren()
+   for(const [label,n] of [['Баланс бота',balance],['К выводу · оценка',split?total-recent:null],['В ожидании · оценка',split?recent:null],['Поступило сегодня · UTC',today]]){
+    const card=el('div')
+    card.append(el('small','',label),el('strong','',n===null?'—':n.toLocaleString('ru')+' ★'))
+    cards.append(card)
+   }
+   note.textContent=balance===null?'Telegram не вернул баланс.':split?'Оценка по сроку 21 день. Точная сумма к выводу доступна владельцу в Telegram.':'Баланс отличается от суммы заказов SHADROP. Разбивку проверьте в Telegram.'
+  }catch{cards.replaceChildren();note.textContent='Сводка Stars недоступна'}
+  finally{refresh.disabled=false}
+ }
+ await refresh.onclick()
+}
+export async function payments(client,valid,root=document.getElementById('ops'),team=null){
  root.hidden=false
  root.innerHTML='<div class="tx"><div class="tx-tabs"></div><div class="tx-counts"></div><div class="tx-filter"><label><svg class="work-icon" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" aria-label="Поиск операций" placeholder="Поиск по ID, @username или хешу" maxlength="100"></label></div><div class="tx-table"><div class="tx-row tx-head"><span>ID</span><span>Пользователь</span><span>Тип</span><span>Способ</span><span>Сумма</span><span>Дата и время</span><span>Статус</span></div><div class="tx-list"></div></div><div class="tx-info" role="status"></div><button class="tx-more" hidden>Показать ещё ⌄</button></div>'
  const find=s=>root.querySelector(s),more=find('.tx-more'),list=find('.tx-list'),info=find('.tx-info')
@@ -159,7 +198,7 @@ export async function payments(client,valid,root=document.getElementById('ops'))
   const type=el('span','tx-tag '+t.category,kinds[t.kind]||t.kind)
   const status=el('span','tx-tag '+t.status,states[t.status]||t.status)
   line.append(ref,player(t),type,method(t),amount(t),el('time','',date(t.created_at)),status)
-  line.onclick=e=>{if(!e.target.closest('a'))details(t)}
+  line.onclick=e=>{if(!e.target.closest('a'))details(t,team)}
   return line
  }
  async function load(append){
@@ -171,7 +210,7 @@ export async function payments(client,valid,root=document.getElementById('ops'))
   more.disabled=false
   if(error||!data){info.textContent='Не удалось загрузить операции';return}
   if(methods.options.length===1)for(const m of data.methods||[])methods.add(new Option(m,m))
-  const counts=find('.tx-counts')
+  const counts=find('.tx>.tx-counts')
   counts.replaceChildren()
   for(const [key,title,value] of [['payments','Всего операций',data.total],['deposits','Пополнений',data.credits],['withdrawals','Выводов',data.payouts],['balance','Общий оборот',money(data.volume)]]){
    const box=el('div')
@@ -185,6 +224,7 @@ export async function payments(client,valid,root=document.getElementById('ops'))
   more.hidden=list.childElementCount<20||list.childElementCount>=data.total
  }
  more.onclick=()=>load(true)
+ if(team)starsSummary(team,find('.tx'),valid)
  await load(false)
 }
 

@@ -1,6 +1,6 @@
-import {payments,dropdown} from './payments.js?v=chats2'
-import {overview,icon} from './overview.js?v=chats2'
-import {loadPlayers,portrait,balanceLabel} from './players.js?v=chats2'
+import {payments,dropdown} from './payments.js?v=stars1'
+import {overview,icon} from './overview.js?v=stars1'
+import {loadPlayers,portrait,balanceLabel} from './players.js?v=stars1'
 import {createClient} from './supabase.js?v=2.120.1'
 import {key,url} from './project.js?v=49968e0-1'
 const client=createClient(url,key,{auth:{persistSession:true,storageKey:"shadrop-admin-auth-v1",autoRefreshToken:true,detectSessionInUrl:false}})
@@ -89,7 +89,7 @@ async function render(){
  await loadPlayers(client,view,valid,owner,actionForm)
  if(!valid())return
  try{
-  if(view==='payments')await payments(client,valid)
+  if(view==='payments')await payments(client,valid,undefined,owner?team:null)
   if(view==='support')await inbox(valid)
   if(view==='project'&&owner)await project(client,el('ops'),valid,dropdown)
   if(view==='settings')await settings(owner,valid)
