@@ -94,5 +94,13 @@ begin
  end loop;
 end $$;
 revoke all on function shadrop_internal.poll_gram() from public,anon,authenticated;
-select cron.schedule('shadrop-gram','15 seconds','select shadrop_internal.poll_gram()');
+create or replace function public.shadrop_gram_status(session_key text, invoice uuid)
+returns text language sql stable security definer set search_path='' as $$
+ select case when o.tx_hash is not null then 'paid' else 'pending' end
+ from shadrop_internal.gram_orders o join public.shadrop_sessions s on s.telegram_id=o.uid
+ where s.token_hash=session_key and s.expires_at>now() and o.id=invoice
+$$;
+revoke all on function public.shadrop_gram_status(text,uuid) from public,anon,authenticated;
+grant execute on function public.shadrop_gram_status(text,uuid) to service_role;
+select cron.schedule('shadrop-gram','5 seconds','select shadrop_internal.poll_gram()');
 

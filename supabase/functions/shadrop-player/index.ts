@@ -93,6 +93,12 @@ const reply=(body:unknown,status=200)=>Response.json(body,{status,headers})
   const secret=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS")||"{}").default
   const db=createClient(Deno.env.get("SUPABASE_URL")!,secret,{auth:{persistSession:false,autoRefreshToken:false}})
   const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes.encode(session))),b=>b.toString(16).padStart(2,"0")).join("")
+  if(!identity&&body.cmd?.action==="gram_status"){
+   const invoice=body.cmd.invoice
+   if(typeof invoice!=="string"||!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(invoice))return reply({},400)
+   const {data:status,error}=await db.rpc("shadrop_gram_status",{session_key:hash,invoice})
+   return error||!status?reply({},404):reply({status})
+  }
   const gram=gramConfig()
   if(!identity&&body.cmd?.action==="gram_invoice"){
    const tx=gram&&await gramInvoice(db,hash,body.cmd,gram)

@@ -20,7 +20,7 @@ export async function gramInvoice(db:any,key:string,cmd:any,config:NonNullable<R
  })
  if(error||!id)return null
  const payload=cell.toBoc().toString("base64")
- return {validUntil:Math.floor(Date.now()/1000)+300,network:"-239",from:sender,
+ return {...(cmd.withStatus===true?{invoice:id}:{}),validUntil:Math.floor(Date.now()/1000)+300,network:"-239",from:sender,
   messages:[{address:address.toString({bounceable:false}),amount:String(units*1e9/rate),payload}]}
 }
 
