@@ -1,3 +1,4 @@
+import {regionDenied} from "./region.ts"
 import { createClient } from "npm:@supabase/supabase-js@2.120.1"
 import {createRemoteJWKSet,jwtVerify} from "npm:jose@6"
 const telegramKeys=createRemoteJWKSet(new URL("https://oauth.telegram.org/.well-known/jwks.json"))
@@ -68,9 +69,13 @@ async function fillAvatar(db:ReturnType<typeof createClient>, user:{telegram_id:
 Deno.serve(async req=>{
  const source=req.headers.get("Origin")
  const origin=source==="https://shadrop.com"||source==="https://www.shadrop.com"?source:"https://orsplay.github.io"
-const headers={"Access-Control-Allow-Origin":origin,"Vary":"Origin","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"content-type, apikey","Cache-Control":"no-store"}
+const headers={"Access-Control-Allow-Origin":origin,"Vary":"Origin","Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"content-type, apikey","Cache-Control":"no-store"}
 const reply=(body:unknown,status=200)=>Response.json(body,{status,headers})
  if(req.method==="OPTIONS")return new Response(null,{headers})
+ const denied=regionDenied(req.headers.get("cf-connecting-ip"))
+ if(denied===null)return reply({error:"region_unknown"},503)
+ if(denied)return reply({error:"region"},451)
+ if(req.method==="GET")return reply({allowed:true})
  if(req.method!=="POST")return reply({},405)
  let body,identity=null,session
  try{
