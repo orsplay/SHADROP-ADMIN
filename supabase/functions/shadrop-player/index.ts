@@ -1,3 +1,4 @@
+import {gramConfig,gramInvoice} from "./gram.ts"
 import {regionDenied} from "./region.ts"
 import { createClient } from "npm:@supabase/supabase-js@2.120.1"
 import {createRemoteJWKSet,jwtVerify} from "npm:jose@6"
@@ -92,6 +93,11 @@ const reply=(body:unknown,status=200)=>Response.json(body,{status,headers})
   const secret=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS")||"{}").default
   const db=createClient(Deno.env.get("SUPABASE_URL")!,secret,{auth:{persistSession:false,autoRefreshToken:false}})
   const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes.encode(session))),b=>b.toString(16).padStart(2,"0")).join("")
+  const gram=gramConfig()
+  if(!identity&&body.cmd?.action==="gram_invoice"){
+   const tx=gram&&await gramInvoice(db,hash,body.cmd,gram)
+   return tx?reply(tx):reply({error:"gram_unavailable"},409)
+  }
   const terms=Deno.env.get("SHADROP_STARS_TERMS_URL")||""
   const starsReady=Deno.env.get("SHADROP_STARS_ENABLED")==="true"&&/^https:\/\/shadrop\.com\/[a-zA-Z0-9._/-]+$/.test(terms)
   if(!identity&&body.cmd?.action==="stars_invoice"){
@@ -129,6 +135,7 @@ const reply=(body:unknown,status=200)=>Response.json(body,{status,headers})
    if(cached)user.photo_url=cached
    delete user.cached_avatar_url
   }
+  if(data?.rules&&gram&&data.user&&!data.blocked&&!data.maintenance)data.rules.gramRate=gram.rate
   if(data?.rules&&starsReady&&data.user&&!data.blocked&&!data.maintenance)data.rules.starsTerms=terms
   return reply(identity?{...data,session}:data)
  }catch{return reply({},503)}
