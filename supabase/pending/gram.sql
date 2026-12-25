@@ -13,7 +13,7 @@ returns uuid language plpgsql security definer set search_path='' as $$
 declare player bigint; invoice uuid:=gen_random_uuid();
 begin
  select telegram_id into player from public.shadrop_sessions
- where token_hash=session_key and expires_at>now() and via_bot;
+ where token_hash=session_key and expires_at>now();
  perform 1 from public.shadrop_players where telegram_id=player and not blocked for update;
  if not found or exists(select from public.shadrop_settings where maintenance)
   or sender_raw !~ '^0:[0-9a-f]{64}$' or receiver_raw !~ '^0:[0-9a-f]{64}$' or sender_raw=receiver_raw
