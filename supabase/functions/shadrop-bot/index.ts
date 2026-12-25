@@ -39,7 +39,7 @@ Deno.serve(async req=>{
     let valid=false
     if(bill.currency==="XTR"&&Number.isSafeInteger(payer)&&Number.isSafeInteger(bill.total_amount)&&
        typeof event_key==="string"&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(bill.invoice_payload)&&
-       (!check||(Deno.env.get("SHADROP_STARS_ENABLED")==="true"&&payer===Number(Deno.env.get("SHADROP_STARS_PILOT_ID"))))){
+       (!check||Deno.env.get("SHADROP_STARS_ENABLED")==="true")){
       const {data,error}=await db.rpc("shadrop_stars",{op:check?"checkout":refund?"refund":"paid",
         amount:bill.total_amount,payload:bill.invoice_payload,payer,event_key})
       if(error&&!check)return new Response(null,{status:503})

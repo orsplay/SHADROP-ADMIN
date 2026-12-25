@@ -21,7 +21,6 @@ begin
  if amount is null or amount not between 10 and 10000 then return 'false'; end if;
  if op='create' then
   select telegram_id into uid from public.shadrop_sessions where token_hash=session_key and expires_at>now();
-  if pilot is null or uid is distinct from pilot then return 'false';end if;
   perform 1 from public.shadrop_players where telegram_id=uid and not blocked for update;
   if not found or exists(select from public.shadrop_settings where maintenance) then return 'false';end if;
   if (select count(*) from shadrop_internal.star_orders where player=uid and created_at>now()-interval '1 minute')>=5 then return 'false';end if;
