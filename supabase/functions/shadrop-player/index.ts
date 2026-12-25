@@ -87,6 +87,21 @@ const reply=(body:unknown,status=200)=>Response.json(body,{status,headers})
   const secret=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS")||"{}").default
   const db=createClient(Deno.env.get("SUPABASE_URL")!,secret,{auth:{persistSession:false,autoRefreshToken:false}})
   const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes.encode(session))),b=>b.toString(16).padStart(2,"0")).join("")
+  if(!identity&&body.cmd?.action==="stars_invoice"){
+   const amount=body.cmd.amount
+   const token=Deno.env.get("SHADROP_AVATAR_BOT_TOKEN")
+   if(!token||Deno.env.get("SHADROP_STARS_ENABLED")!=="true"||body.cmd.accepted!==true||
+      !Number.isSafeInteger(amount)||amount<1||amount>10000)return reply({error:"disabled"},409)
+   const {data:payload,error}=await db.rpc("shadrop_stars",{op:"create",session_key:hash,amount})
+   if(error||!payload)return reply({error:"invoice"},409)
+   const result=await fetch("https://api.telegram.org/bot"+token+"/createInvoiceLink",{
+    method:"POST",headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout(8000),
+    body:JSON.stringify({title:"SHADROP",description:"Пополнение баланса на "+amount+" ★",
+     payload,currency:"XTR",provider_token:"",prices:[{label:"Баланс SHADROP",amount}]})
+   }).then(r=>r.json()).catch(()=>null)
+   if(!result?.ok)return reply({error:"invoice"},503)
+   return reply({url:result.result})
+  }
   const avatarOnly=!identity&&body.cmd?.action==="avatar"
   const {data,error}=await db.rpc("shadrop_player_request",{session_hash:hash,identity_data:identity,cmd:identity||avatarOnly?{action:"state"}:body.cmd})
   if(error){

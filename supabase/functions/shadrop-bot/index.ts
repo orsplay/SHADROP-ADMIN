@@ -29,6 +29,32 @@ Deno.serve(async req=>{
   const cb=update?.callback_query
   const msg=cb?.message??update?.message
   const who=msg?.chat?.id
+  const check=update?.pre_checkout_query
+  const payment=update?.message?.successful_payment
+  if(check||payment){
+    const bill=check??payment
+    const payer=check?.from?.id??msg?.from?.id
+    const event_key=check?.id??payment?.telegram_payment_charge_id
+    let valid=false
+    if(bill.currency==="XTR"&&Number.isSafeInteger(payer)&&Number.isSafeInteger(bill.total_amount)&&
+       typeof event_key==="string"&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(bill.invoice_payload)&&
+       (!check||Deno.env.get("SHADROP_STARS_ENABLED")==="true")){
+      const {data,error}=await db.rpc("shadrop_stars",{op:check?"checkout":"paid",
+        amount:bill.total_amount,payload:bill.invoice_payload,payer,event_key})
+      if(error&&!check)return new Response(null,{status:503})
+      valid=!error&&data===true
+    }
+    if(check)return Response.json({method:"answerPreCheckoutQuery",pre_checkout_query_id:check.id,ok:valid,
+      ...(!valid?{error_message:"Не удалось подтвердить счёт. Создайте новый в кошельке SHADROP."}:{})})
+    if(!valid){
+      console.error("Unmatched Stars payment update",update.update_id)
+      return new Response(null,{status:503})
+    }
+    return ok()
+  }
+  if(msg?.chat?.type==="private"&&/^\/paysupport(?:@shadrop_bot)?$/i.test(msg?.text??"")){
+    return Response.json({method:"sendMessage",chat_id:who,text:"Откройте SHADROP → Профиль → Поддержка. Укажите дату, сумму и номер платежа из чека Telegram. Не отправляйте пароли и коды."})
+  }
   if(msg?.chat?.type!=="private"||!Number.isSafeInteger(who))return ok()
   if(cb){
     if(cb.from?.id!==who)return ok()
