@@ -87,11 +87,13 @@ const reply=(body:unknown,status=200)=>Response.json(body,{status,headers})
   const secret=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS")||"{}").default
   const db=createClient(Deno.env.get("SUPABASE_URL")!,secret,{auth:{persistSession:false,autoRefreshToken:false}})
   const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes.encode(session))),b=>b.toString(16).padStart(2,"0")).join("")
+  const terms=Deno.env.get("SHADROP_STARS_TERMS_URL")||""
+  const starsReady=Deno.env.get("SHADROP_STARS_ENABLED")==="true"&&/^https:\/\/shadrop\.com\/[a-zA-Z0-9._/-]+$/.test(terms)
   if(!identity&&body.cmd?.action==="stars_invoice"){
    const amount=body.cmd.amount
    const token=Deno.env.get("SHADROP_AVATAR_BOT_TOKEN")
-   if(!token||Deno.env.get("SHADROP_STARS_ENABLED")!=="true"||body.cmd.accepted!==true||
-      !Number.isSafeInteger(amount)||amount<1||amount>10000)return reply({error:"disabled"},409)
+   if(!token||!starsReady||body.cmd.terms!==terms||body.cmd.accepted!==true||
+      !Number.isSafeInteger(amount)||amount<10||amount>10000)return reply({error:"disabled"},409)
    const {data:payload,error}=await db.rpc("shadrop_stars",{op:"create",session_key:hash,amount})
    if(error||!payload)return reply({error:"invoice"},409)
    const result=await fetch("https://api.telegram.org/bot"+token+"/createInvoiceLink",{
@@ -122,6 +124,7 @@ const reply=(body:unknown,status=200)=>Response.json(body,{status,headers})
    if(cached)user.photo_url=cached
    delete user.cached_avatar_url
   }
+  if(data?.rules&&starsReady)data.rules.starsTerms=terms
   return reply(identity?{...data,session}:data)
  }catch{return reply({},503)}
 })

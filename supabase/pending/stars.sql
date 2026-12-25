@@ -2,7 +2,7 @@ begin;
 create table shadrop_internal.star_orders (
  id uuid primary key default gen_random_uuid(),
  player bigint not null references public.shadrop_players,
- stars integer not null check(stars between 1 and 10000),
+ stars integer not null check(stars between 10 and 10000),
  created_at timestamptz not null default now(),
  checkout text unique,
  charge text unique,
@@ -16,7 +16,7 @@ create function public.shadrop_stars(op text, amount integer, session_key text d
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare uid bigint; ord shadrop_internal.star_orders;
 begin
- if amount is null or amount not between 1 and 10000 then return 'false'; end if;
+ if amount is null or amount not between 10 and 10000 then return 'false'; end if;
  if op='create' then
   select telegram_id into uid from public.shadrop_sessions where token_hash=session_key and expires_at>now();
   perform 1 from public.shadrop_players where telegram_id=uid and not blocked for update;
