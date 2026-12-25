@@ -91,7 +91,7 @@ const reply=(body:unknown,status=200)=>Response.json(body,{status,headers})
   const {data,error}=await db.rpc("shadrop_player_request",{session_hash:hash,identity_data:identity,cmd:identity||avatarOnly?{action:"state"}:body.cmd})
   if(error){
    if(error.message==="expired")return reply({},401)
-   if(["slow","limit","closed","ticket"].includes(error.message))return reply({error:error.message},409)
+   if(["slow","limit","closed","ticket","catalog"].includes(error.message))return reply({error:error.message},409)
    return reply({error:"database"},503)
   }
   if(avatarOnly){
