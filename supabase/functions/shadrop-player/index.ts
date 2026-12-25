@@ -67,6 +67,11 @@ async function fillAvatar(db:ReturnType<typeof createClient>, user:{telegram_id:
 }
 
 
+function serverClient(){
+  const secret=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS")||"{}").default
+  return createClient(Deno.env.get("SUPABASE_URL")!,secret,{auth:{persistSession:false,autoRefreshToken:false}})
+}
+
 Deno.serve(async req=>{
  const source=req.headers.get("Origin")
  const origin=source==="https://shadrop.com"||source==="https://www.shadrop.com"?source:"https://orsplay.github.io"
@@ -76,6 +81,11 @@ const reply=(body:unknown,status=200)=>Response.json(body,{status,headers})
  const denied=regionDenied(req.headers.get("cf-connecting-ip"))
  if(denied===null)return reply({error:"region_unknown"},503)
  if(denied)return reply({error:"region"},451)
+ if(req.method==="GET"&&new URL(req.url).searchParams.has("rates")){
+  const db=serverClient()
+  const {data,error}=await db.rpc("shadrop_rates")
+  return error?reply({},503):reply(data)
+ }
  if(req.method==="GET")return reply({allowed:true})
  if(req.method!=="POST")return reply({},405)
  let body,identity=null,session
@@ -90,8 +100,7 @@ const reply=(body:unknown,status=200)=>Response.json(body,{status,headers})
   }
  }catch{return reply({error:"telegram_auth"},401)}
  try{
-  const secret=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS")||"{}").default
-  const db=createClient(Deno.env.get("SUPABASE_URL")!,secret,{auth:{persistSession:false,autoRefreshToken:false}})
+  const db=serverClient()
   const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes.encode(session))),b=>b.toString(16).padStart(2,"0")).join("")
   if(!identity&&body.cmd?.action==="gram_status"){
    const invoice=body.cmd.invoice
@@ -141,7 +150,7 @@ const reply=(body:unknown,status=200)=>Response.json(body,{status,headers})
    if(cached)user.photo_url=cached
    delete user.cached_avatar_url
   }
-  if(data?.rules&&gram&&data.user&&!data.blocked&&!data.maintenance)data.rules.gramRate=gram.rate
+  if(data?.rules&&gram&&data.user&&!data.blocked&&!data.maintenance)data.rules.gramMarket=true
   if(data?.rules&&starsReady&&data.user&&!data.blocked&&!data.maintenance)data.rules.starsTerms=terms
   return reply(identity?{...data,session}:data)
  }catch{return reply({},503)}
