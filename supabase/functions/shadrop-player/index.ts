@@ -34,7 +34,7 @@ async function validate(raw:string){
  const u=JSON.parse(params.get("user")!)
  if(!Number.isSafeInteger(u.id)||u.id<=0||typeof u.first_name!=="string"||u.is_bot)throw Error()
  const fingerprint=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",data)),b=>b.toString(16).padStart(2,"0")).join("")
- return {tid:u.id,uname:u.username||null,fname:u.first_name,photo:u.photo_url?.startsWith("https://")?u.photo_url:null,fingerprint}
+ return {tid:u.id,ref:params.get("start_param"),uname:u.username||null,fname:u.first_name,photo:u.photo_url?.startsWith("https://")?u.photo_url:null,fingerprint}
 }
 const photoRetry=new Map<number,number>()
 async function fillAvatar(db:ReturnType<typeof createClient>, user:{telegram_id:number;photo_url?:string}){
