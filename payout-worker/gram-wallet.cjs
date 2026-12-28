@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),{execFileSync}=require('node:child_process');
 const {randomBytes,createHash}=require('node:crypto');
 const {mnemonicNew,mnemonicToPrivateKey}=require('@ton/crypto');
-const {WalletContractV4}=require('@ton/ton');
+const {WalletContractV5R1}=require('@ton/ton');
 const file=path.join(__dirname,'wallet.dpapi');
 function protect(data,method){
  const code='Add-Type -AssemblyName System.Security; $b=[Convert]::FromBase64String([Console]::ReadLine()); [Convert]::ToBase64String([Security.Cryptography.ProtectedData]::'+method+'($b,$null,[Security.Cryptography.DataProtectionScope]::CurrentUser))';
@@ -12,7 +12,7 @@ function protect(data,method){
 async function load(){
  const {words,token}=JSON.parse(protect(fs.readFileSync(file),'Unprotect').toString());
  const keys=await mnemonicToPrivateKey(words);
- const wallet=WalletContractV4.create({workchain:0,publicKey:keys.publicKey});
+ const wallet=WalletContractV5R1.create({workchain:0,publicKey:keys.publicKey});
  return {wallet,keys,token};
 }
 module.exports=load;

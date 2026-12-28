@@ -30,7 +30,7 @@ async function tick({wallet,keys,token}){
  if(!job)return;
  for(const k of ['id','sender','recipient','nano','memo'])if(offer[k]!==job[k])throw Error('changed');
  const body=await wallet.createTransfer({seqno,secretKey:keys.secretKey,timeout:Math.floor(Date.now()/1000)+120,
-  sendMode:SendMode.PAY_GAS_SEPARATELY,
+  sendMode:SendMode.PAY_GAS_SEPARATELY|SendMode.IGNORE_ERRORS,
   messages:[internal({to:Address.parseRaw(job.recipient),value:BigInt(job.nano),bounce:false,body:job.memo})]});
  const message=external({to:wallet.address,init:state.state==='active'?undefined:wallet.init,body});
  const boc=beginCell().store(storeMessage(message)).endCell().toBoc();
@@ -45,6 +45,8 @@ async function tick({wallet,keys,token}){
 }
 async function main(){
  const account=await load();
+ const expected=JSON.parse(fs.readFileSync(path.join(__dirname,'public.json'),'utf8')).address;
+ if(account.wallet.address.toString({bounceable:false})!==expected)throw Error('wallet mismatch');
  for(;;){
   try{await tick(account)}catch{log('retry')}
   await wait(20000);
