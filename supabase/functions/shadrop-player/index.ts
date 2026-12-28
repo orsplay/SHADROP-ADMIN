@@ -34,7 +34,20 @@ async function validate(raw:string){
  const u=JSON.parse(params.get("user")!)
  if(!Number.isSafeInteger(u.id)||u.id<=0||typeof u.first_name!=="string"||u.is_bot)throw Error()
  const fingerprint=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",data)),b=>b.toString(16).padStart(2,"0")).join("")
- return {tid:u.id,ref:params.get("start_param"),uname:u.username||null,fname:u.first_name,photo:u.photo_url?.startsWith("https://")?u.photo_url:null,fingerprint}
+ const ref=params.get("start_param")
+ const chat=ref && /^ref_[a-f0-9-]{36}$/.test(ref)?await taskProfile(u.id,2000):null
+ const tgLevel=Number.isSafeInteger(chat?.rating?.level)?chat.rating.level:null
+ return {tid:u.id,ref,premium:u.is_premium===true,tgLevel,uname:u.username||null,fname:u.first_name,photo:u.photo_url?.startsWith("https://")?u.photo_url:null,fingerprint}
+}
+async function taskProfile(pid:number,timeout:number){
+ const token=Deno.env.get("SHADROP_AVATAR_BOT_TOKEN")
+ if(!token)return null
+ const result=await fetch("https://api.telegram.org/bot"+token+"/getChat",{
+  method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:pid}),
+  signal:AbortSignal.timeout(timeout)
+ }).then(r=>r.json()).catch(()=>null)
+ const chat=result?.result
+ return chat?.id===pid && chat.type==="private"?chat:null
 }
 const photoRetry=new Map<number,number>()
 async function fillAvatar(db:ReturnType<typeof createClient>, user:{telegram_id:number;photo_url?:string}){
@@ -130,6 +143,21 @@ const reply=(body:unknown,status=200)=>Response.json(body,{status,headers})
    if(!result?.ok)return reply({error:"invoice"},503)
    return reply({url:result.result})
   }
+  if(!identity&&body.cmd?.action==="task_profile"){
+   const {data:state,error:authError}=await db.rpc("shadrop_player_request",{session_hash:hash,identity_data:null,cmd:{action:"state"}})
+   const pid=state?.user?.telegram_id
+   if(authError||!Number.isSafeInteger(pid)||state.blocked||state.maintenance)return reply({error:"closed"},409)
+   const chat=await taskProfile(pid,3500)
+   if(!chat)return reply({error:"profile"},503)
+   const {error:checkError}=await db.rpc("shadrop_check_task_profile",{
+    pid,name_ok:/(?:^|\s)@shadrop_bot(?:\s|$)/i.test([chat.first_name,chat.last_name].join(" ")),
+    bio_ok:/(?:^|\s)(?:https:\/\/)?t\.me\/shadrop_bot(?:\?startapp=[\w-]+)?(?:\s|$)/i.test(chat.bio||"")
+   })
+   if(checkError)return reply({error:"profile"},503)
+   body.cmd={action:"tasks"}
+  }
+
+
   const avatarOnly=!identity&&body.cmd?.action==="avatar"
   const {data,error}=await db.rpc("shadrop_player_request",{session_hash:hash,identity_data:identity,cmd:identity||avatarOnly?{action:"state"}:body.cmd})
   if(error){
