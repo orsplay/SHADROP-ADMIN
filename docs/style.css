@@ -776,3 +776,10 @@ html{scrollbar-gutter:stable}
 .stars-summary .tx-counts>div{display:flex;flex-direction:column;align-items:start;gap:8px;background:linear-gradient(120deg,#212634,#171b26)}
 .stars-summary .tx-counts>div:first-child strong{color:#ffcd00}
 .tx-detail .tx-value{overflow-wrap:anywhere;min-width:0;user-select:text}
+
+.payout-panel{display:grid;gap:8px;padding:14px 0 0;border-top:1px solid #ffffff10}
+.payout-panel code{display:block;overflow-wrap:anywhere;user-select:all;color:#dce4f7;font-size:13px}
+.payout-panel strong{color:#ffcd00}
+.tx-detail .payout-panel :is(.approve,.prepare,.send-gram){margin-top:8px;padding:12px;border:0;border-radius:12px;background:#ffcd00;color:#13161d;text-decoration:none;text-align:center;font:700 14px Onest}
+.tx-detail .payout-panel .reject{color:#ff8989}
+.tx-detail .payout-panel button:disabled{opacity:.55}

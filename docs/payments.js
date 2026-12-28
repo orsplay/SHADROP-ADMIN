@@ -94,7 +94,55 @@ function amount(t){
  b.append(t.category==='gift'||t.unit==='NFT'?(t.method?.toUpperCase()==='GIFT'?'1 подарок':'1 шт.'):money(Math.abs(t.amount)))
  return b
 }
-export function details(t,team){
+async function payoutPanel(dialog,t,client,refresh){
+ const panel=el('section','payout-panel'),note=el('small','','Загрузка заявки…')
+ dialog.append(panel)
+ panel.append(note)
+ const wid=Number(t.ref.slice(1))
+ async function run(decision){
+  if(decision==='reject'&&!confirm('Отклонить заявку и вернуть всю сумму на баланс?'))return
+  if(decision==='approve'&&!confirm('Одобрить выплату? После этого отменить резерв в панели нельзя.'))return
+  panel.querySelectorAll('button').forEach(b=>b.disabled=true)
+  const {data:p,error}=await client.rpc('shadrop_manage_gram',{wid,decision})
+  if(decision!=='show')refresh()
+  if(!dialog.open)return
+  if(error){panel.replaceChildren(el('small','','Обнови список и проверь статус заявки.'));return}
+  panel.replaceChildren(el('strong','',p.nano/1e9+' GRAM · '+states[p.status]))
+  const field=(title,value)=>panel.append(el('small','',title),el('code','',value))
+  field('Получатель',p.address)
+  function button(label,op){
+   const b=el('button',op,label)
+   b.type='button'
+   b.onclick=()=>run(op)
+   panel.append(b)
+  }
+  if(p.status==='pending'){
+   if(p.enabled)button(p.auto?'Подготовить перевод':'Одобрить выплату',p.auto?'prepare':'approve')
+   button('Отклонить и вернуть баланс','reject')
+  }else if(p.status==='processing'){
+   field('Отправить из кошелька',p.source)
+   field('Обязательный комментарий',p.memo)
+   const link=el('a','send-gram','Открыть Tonkeeper')
+   link.href='https://app.tonkeeper.com/transfer/'+encodeURIComponent(p.address)+'?amount='+p.nano+'&text='+encodeURIComponent(p.memo)
+   link.target='_blank'
+   link.rel='noopener noreferrer'
+   link.onclick=e=>{
+    if(!confirm('Убедись, что эта заявка ещё не оплачена. Проверь адрес, сумму и комментарий в Tonkeeper.'))e.preventDefault()
+    else link.remove()
+   }
+   panel.append(link,el('small','','После подписи дождись подтверждения сети. Не отправляй перевод повторно.'))
+   button('Проверить статус','show')
+  }else if(p.hash)field('Транзакция получателя',p.hash)
+  if(decision==='show'&&t.status!==p.status)refresh()
+  t.status=p.status
+  const label=dialog.querySelector('.payout-state')
+  if(label)label.textContent=states[p.status]
+ }
+ await run('show')
+}
+
+
+export function details(t,team,client,refresh){
  const d=el('dialog','tx-detail')
  d.setAttribute('aria-label','Операция '+t.ref)
  const close=el('button','tx-close','×')
@@ -104,7 +152,7 @@ export function details(t,team){
  for(const [label,value] of [['Способ',method(t)],['Сумма',amount(t)],['Дата',date(t.created_at)],['Статус',states[t.status]],['ID игрока',String(t.telegram_id)],['ID операции',t.hash],['Комментарий',t.note]]){
   if(!value)continue
   const line=el('div')
-  line.append(el('small','',label),value)
+  line.append(el('small','',label),label==='Статус'?el('span','payout-state',value):value)
   d.append(line)
  }
  if(team&&t.kind==='stars_in'&&t.hash?.startsWith('stars:')){
@@ -123,6 +171,7 @@ export function details(t,team){
  d.querySelector('a').onclick=()=>d.close()
  d.onclose=()=>d.remove()
  document.body.append(d);d.showModal()
+ if(team&&client&&t.method==='GRAM'&&/^W\d+$/.test(t.ref))payoutPanel(d,t,client,refresh)
 }
 async function starsSummary(team,root,valid){
  const box=el('section','stars-summary')
@@ -198,7 +247,7 @@ export async function payments(client,valid,root=document.getElementById('ops'),
   const type=el('span','tx-tag '+t.category,kinds[t.kind]||t.kind)
   const status=el('span','tx-tag '+t.status,states[t.status]||t.status)
   line.append(ref,player(t),type,method(t),amount(t),el('time','',date(t.created_at)),status)
-  line.onclick=e=>{if(!e.target.closest('a'))details(t,team)}
+  line.onclick=e=>{if(!e.target.closest('a'))details(t,team,client,()=>{if(valid())reset()})}
   return line
  }
  async function load(append){
