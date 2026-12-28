@@ -179,28 +179,31 @@ export function details(t,team,client,refresh){
  if(team&&client&&t.method==='GRAM'&&/^W\d+$/.test(t.ref))payoutPanel(d,t,client,refresh)
 }
 async function starsSummary(team,root,valid){
- const box=el('section','stars-summary')
- const head=el('header'),refresh=el('button','','Обновить')
- head.append(el('b','','Telegram Stars'),refresh)
+ const box=el('div','stars-summary')
+ const head=el('div','stars-heading'),refresh=el('button','stars-refresh','Обновить')
+ head.append(image('./star.png'),el('b','','Telegram Stars'),refresh)
  const cards=el('div','tx-counts'),note=el('small')
  box.append(head,cards,note)
  root.append(box)
  refresh.onclick=async()=>{
   refresh.disabled=true
-  note.textContent='Загрузка…'
+  refresh.textContent='Обновляю…'
+  if(!cards.childElementCount)note.textContent='Загрузка…'
   try{
    const {balance,today,total,recent}=await team({action:'stars_report'})
    if(!valid()||!box.isConnected)return
    const split=balance!==null&&balance===total
    cards.replaceChildren()
-   for(const [label,n] of [['Баланс бота',balance],['К выводу · оценка',split?total-recent:null],['В ожидании · оценка',split?recent:null],['Поступило сегодня · UTC',today]]){
+   for(const [label,n] of [['Баланс бота',balance],['К выводу',split?total-recent:null],['В ожидании',split?recent:null],['Сегодня · UTC',today]]){
     const card=el('div')
-    card.append(el('small','',label),el('strong','',n===null?'—':n.toLocaleString('ru')+' ★'))
+    const value=el('strong','',n==null?'—':n.toLocaleString('ru'))
+    if(n!=null)value.append(el('span','','★'))
+    card.append(el('small','',label),value)
     cards.append(card)
    }
-   note.textContent=balance===null?'Telegram не вернул баланс.':split?'Оценка по сроку 21 день. Точная сумма к выводу доступна владельцу в Telegram.':'Баланс отличается от суммы заказов SHADROP. Разбивку проверьте в Telegram.'
+   note.textContent=balance===null?'Telegram не вернул баланс.':split?'Суммы к выводу и в ожидании рассчитаны по сроку 21 день. Точный баланс доступен в Telegram.':'Баланс отличается от суммы заказов SHADROP. Разбивку проверьте в Telegram.'
   }catch{cards.replaceChildren();note.textContent='Сводка Stars недоступна'}
-  finally{refresh.disabled=false}
+  finally{refresh.disabled=false;refresh.textContent='Обновить'}
  }
  await refresh.onclick()
 }

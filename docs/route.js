@@ -1,4 +1,4 @@
-import {payments,dropdown} from './payments.js?v=ledger2'
+import {payments,dropdown} from './payments.js?v=ledger3'
 import {overview,icon} from './overview.js?v=stars1'
 import {loadPlayers,portrait,balanceLabel} from './players.js?v=stars1'
 import {createClient} from './supabase.js?v=2.120.1'
