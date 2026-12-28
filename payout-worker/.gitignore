@@ -1,0 +1,5 @@
+node_modules/
+*.dpapi
+public.json
+publishable.txt
+status.json

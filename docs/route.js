@@ -1,4 +1,4 @@
-import {payments,dropdown} from './payments.js?v=payout1'
+import {payments,dropdown} from './payments.js?v=payout2'
 import {overview,icon} from './overview.js?v=stars1'
 import {loadPlayers,portrait,balanceLabel} from './players.js?v=stars1'
 import {createClient} from './supabase.js?v=2.120.1'
@@ -599,21 +599,32 @@ export async function project(client,root,valid,dropdown){
  <section class="card"><h2>Ставка в апгрейде</h2><p>В звёздах, включая стоимость подарков. Пустое поле снимает дополнительный лимит.</p>
  <div class="limits"><label>Минимум<input name="stake_min" type="number" inputmode="numeric" min="1" max="2147483647" placeholder="Без лимита"></label>
  <label>Максимум<input name="stake_max" type="number" inputmode="numeric" min="1" max="2147483647" placeholder="Без лимита"></label></div></section>
- <section class="card modes"><h2>Обработка выплат</h2><p>Правила для новых заявок. Для GRAM автоодобрение действует в пределах 5 GRAM на игрока и 20 GRAM всего за 24 часа. Сверх лимита нужна ручная проверка. Перевод подписывается в Tonkeeper.</p></section>
+ <section class="card modes"><h2>Обработка выплат</h2><p>Правила для новых заявок. В автоматическом режиме выплаты подписывает отдельный кошелёк на ПК. Через 24 часа неотправленная заявка требует ручной проверки.</p><p data-payout-node style="overflow-wrap:anywhere">Проверяем кошелёк…</p></section>
+ <section class="card"><h2>Лимиты автовыплат · GRAM</h2>
+ <p>Пустое поле снимает лимит. За последние 24 часа учитываются и ручные выплаты. Сверх лимита заявка остаётся на проверке.</p>
+ <div class="limits">
+ <label>На заявку<input name="gram_per_request" type="number" inputmode="decimal" min="0.1" step="0.001" placeholder="Без лимита"></label>
+ <label>На игрока за 24 ч<input name="gram_per_player" type="number" inputmode="decimal" min="0.1" step="0.001" placeholder="Без лимита"></label>
+ <label>Всего за 24 ч<input name="gram_per_day" type="number" inputmode="decimal" min="0.1" step="0.001" placeholder="Без лимита"></label>
+ </div></section>
  <footer><output role="status"></output><button type="submit">Сохранить изменения</button></footer>`
  const fields=form.elements
+ client.rpc('shadrop_payout_state').then(({data})=>{
+  const note=form.querySelector('[data-payout-node]')
+  note.textContent=data?[data.online?'На связи':'Нет связи',data.funds==null?'Баланс неизвестен':data.funds/1e9+' GRAM',data.address].join(' · '):'Нет данных о кошельке'
+ })
  for(const [key,title] of Object.entries({upgrade:'Апгрейд',gift_upgrade:'Ставки подарками',sale:'Продажа подарков',daily:'Ежедневные награды'})){
   const label=document.createElement('label'),input=document.createElement('input')
   input.type='checkbox';input.name=key;input.checked=cfg[key]
   label.append(title,input)
   form.querySelector('.switches').append(label)
  }
- for(const key of ['stake_min','stake_max'])fields[key].value=cfg[key]??''
+ for(const key of ['stake_min','stake_max','gram_per_request','gram_per_player','gram_per_day'])fields[key].value=cfg[key]??''
  for(const [key,title] of Object.entries({stars:'Stars',gram:'GRAM',usdt:'USDT',gift:'Обычные подарки',nft:'NFT'})){
   const line=document.createElement('div'),select=document.createElement('select')
   select.name=key;select.setAttribute('aria-label',title)
   select.add(new Option('Вручную','manual'))
-  if(key==='gram')select.add(new Option('Автоодобрение','auto'))
+  if(key==='gram')select.add(new Option('Автоматически','auto'))
   select.add(new Option('Отключено','off'))
   select.value=cfg[key]
   line.append(title,select)

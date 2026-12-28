@@ -117,8 +117,13 @@ async function payoutPanel(dialog,t,client,refresh){
    panel.append(b)
   }
   if(p.status==='pending'){
-   if(p.enabled)button(p.auto?'Подготовить перевод':'Одобрить выплату',p.auto?'prepare':'approve')
+   if(p.auto)panel.append(el('small','','Ожидает автоматической отправки. Для ручной выплаты сначала отключи автоматический режим.'))
+   else if(p.enabled)button('Одобрить выплату','approve')
    button('Отклонить и вернуть баланс','reject')
+  }else if(p.status==='processing'&&p.automated){
+   field('Кошелёк автовыплат',p.source)
+   panel.append(el('small','','Автоотправка начата. До подтверждения сети не отправляй средства повторно.'))
+   button('Проверить статус','show')
   }else if(p.status==='processing'){
    field('Отправить из кошелька',p.source)
    field('Обязательный комментарий',p.memo)

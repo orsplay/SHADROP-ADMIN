@@ -127,7 +127,7 @@ const reply=(body:unknown,status=200)=>Response.json(body,{status,headers})
    const {request,nano,rate,recipient,chain}=body.cmd
    if(!gram||chain!=="-239"||typeof recipient!=="string"||!/^0:[a-f0-9]{64}$/i.test(recipient)||
       typeof request!=="string"||!(/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/).test(request)||
-      !Number.isSafeInteger(nano)||nano<100000000||nano>5000000000||!Number.isSafeInteger(rate)||rate<=0)
+      !Number.isSafeInteger(nano)||nano<100000000||!Number.isSafeInteger(rate)||rate<=0)
     return reply({error:"limit"},409)
    const target=Address.parseRaw(recipient)
    if(gram.address.equals(target))return reply({error:"self"},409)
