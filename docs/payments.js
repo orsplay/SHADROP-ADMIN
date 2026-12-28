@@ -184,7 +184,7 @@ async function starsSummary(team,root,valid){
  head.append(el('b','','Telegram Stars'),refresh)
  const cards=el('div','tx-counts'),note=el('small')
  box.append(head,cards,note)
- root.prepend(box)
+ root.append(box)
  refresh.onclick=async()=>{
   refresh.disabled=true
   note.textContent='Загрузка…'
@@ -206,7 +206,20 @@ async function starsSummary(team,root,valid){
 }
 export async function payments(client,valid,root=document.getElementById('ops'),team=null){
  root.hidden=false
- root.innerHTML='<div class="tx"><div class="tx-tabs"></div><div class="tx-counts"></div><div class="tx-filter"><label><svg class="work-icon" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" aria-label="Поиск операций" placeholder="Поиск по ID, @username или хешу" maxlength="100"></label></div><div class="tx-table"><div class="tx-row tx-head"><span>ID</span><span>Пользователь</span><span>Тип</span><span>Способ</span><span>Сумма</span><span>Дата и время</span><span>Статус</span></div><div class="tx-list"></div></div><div class="tx-info" role="status"></div><button class="tx-more" hidden>Показать ещё ⌄</button></div>'
+ root.innerHTML=`<div class="tx ledger">
+  <div class="ledger-top">
+   <div class="tx-tabs" role="group" aria-label="Операции"></div>
+   <div class="tx-filter ledger-search"><label><svg class="work-icon" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" aria-label="Поиск операций" placeholder="ID, @имя или хеш" maxlength="100"></label></div>
+  </div>
+  <div class="ledger-bar">
+   <div class="ledger-days" role="group" aria-label="Период"></div>
+   <button class="ledger-toggle" aria-expanded="false" aria-controls="tx-options"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 6h4m4 0h8M2 14h9m4 0h3"/><circle cx="8" cy="6" r="2"/><circle cx="13" cy="14" r="2"/></svg><span>Фильтры</span></button>
+  </div>
+  <div class="tx-filter ledger-options" id="tx-options" hidden><button type="button" class="ledger-clear">Сбросить</button></div>
+  <details class="ledger-summary"><summary><span>Сводка</span><small></small></summary><div class="tx-counts"></div></details>
+  <div class="tx-list"></div><div class="tx-info" role="status"></div>
+  <button class="tx-more" hidden>Показать ещё ↓</button>
+ </div>`
  const find=s=>root.querySelector(s),more=find('.tx-more'),list=find('.tx-list'),info=find('.tx-info')
  let seq=0,timer,methods
  const filters={tab:'',q:'',kind:'',method:'',unit:'',days:''}
@@ -214,46 +227,82 @@ export async function payments(client,valid,root=document.getElementById('ops'),
   clearTimeout(timer)
   load(false)
  }
- const tabs=[['','Все операции'],['in','Пополнения','deposits'],['out','Выводы','withdrawals']]
- for(const [key,name,symbol] of tabs){
-  const btn=el('button')
-  if(symbol)btn.innerHTML=icon(symbol)
-  btn.append(name)
-  btn.setAttribute('aria-pressed',String(!key))
-  btn.onclick=()=>{
-   for(const node of find('.tx-tabs').children)node.setAttribute('aria-pressed',String(btn===node))
-   filters.tab=key;reset()
+ function pills(container,key,values){
+  const group=find(container)
+  for(const [value,name] of values){
+   const button=el('button','',name)
+   button.setAttribute('aria-pressed',String(!value))
+   button.onclick=()=>{
+    for(const node of group.children)node.setAttribute('aria-pressed',String(node===button))
+    filters[key]=value
+    reset()
+   }
+   group.append(button)
   }
-  find('.tx-tabs').append(btn)
  }
- function field(key,title,options){
+ pills('.tx-tabs','tab',[['','Все операции'],['in','Пополнения'],['out','Выводы']])
+ pills('.ledger-days','days',[['','Всё время'],['1','Сегодня'],['7','7 дней'],['30','30 дней'],['90','90 дней']])
+ const options=find('.ledger-options'),toggle=find('.ledger-toggle'),clear=find('.ledger-clear')
+ toggle.onclick=()=>{
+  options.hidden=!options.hidden
+  toggle.setAttribute('aria-expanded',String(!options.hidden))
+ }
+ const fields=[]
+ function field(key,title,values){
   const select=el('select')
   select.setAttribute('aria-label',title)
   select.add(new Option(title,''))
-  for(const [v,label] of Object.entries(options))select.add(new Option(label,v))
-  select.onchange=()=>{filters[key]=select.value;reset()}
-  find('.tx-filter').append(select)
+  for(const [v,label] of Object.entries(values))select.add(new Option(label,v))
+  select.onchange=()=>{
+   filters[key]=select.value
+   const count=fields.filter(f=>f.value).length
+   toggle.querySelector('span').textContent=count?'Фильтры · '+count:'Фильтры'
+   reset()
+  }
+  fields.push(select)
+  clear.before(select)
   dropdown(select)
   return select
+ }
+ clear.onclick=()=>{
+  for(const field of fields)field.value=''
+  for(const key of ['unit','kind','method'])filters[key]=''
+  for(const field of fields)field.closest('.choice')?.querySelector('.choose').replaceChildren(field.options[0].text)
+  toggle.querySelector('span').textContent='Фильтры'
+  reset()
  }
  const external=['gift_in','gift_out','nft_in','nft_out','deposit','withdraw','withdrawal','gram_out','gram_in','stars_out','stars_in']
  field('kind','Все типы',Object.fromEntries(external.map(k=>[k,kinds[k]])))
  methods=field('method','Все способы',{})
  field('unit','Все валюты',{XTR:'Stars',USD:'USD',RUB:'RUB',GRAM:'GRAM',NFT:'NFT'})
- field('days','Период',{1:'Сегодня',7:'7 дней',30:'30 дней',90:'90 дней'})
  find('input').oninput=e=>{
   filters.q=e.target.value.trim().replace(/^[@#]/,'')
   clearTimeout(timer);seq++;more.hidden=true
   timer=setTimeout(()=>{if(valid())load(false)},300)
  }
  function row(t){
-  const line=el('div','tx-row'),ref=el('button','tx-id','#'+t.ref.slice(0,8))
-  ref.title='#'+t.ref
-  const type=el('span','tx-tag '+t.category,kinds[t.kind]||t.kind)
-  const status=el('span','tx-tag '+t.status,states[t.status]||t.status)
-  line.append(ref,player(t),type,method(t),amount(t),el('time','',date(t.created_at)),status)
-  line.onclick=e=>{if(!e.target.closest('a'))details(t,team,client,()=>{if(valid())reset()})}
-  return line
+  const card=el('article','ledger-card'),open=el('button','ledger-open')
+  const pic=el('span','ledger-pic'),kind=kinds[t.kind]||t.kind
+  const currency=t.method==='STARS'?'XTR':t.method
+  const title=t.item||({XTR:'Telegram Stars',GRAM:'GRAM',RUB:'Рубли',USD:'Доллары'})[currency]||t.method
+  const img=t.image?.startsWith('catalog_export/')?'https://orsplay.github.io/SHADROP/'+t.image:symbols[currency]?'./'+symbols[currency]:null
+  pic.dataset.unit=currency
+  const fallback=()=>{pic.innerHTML=icon(t.category==='out'?'withdrawals':'deposits')}
+  if(img){
+   const art=image(img)
+   art.onerror=fallback
+   pic.append(art)
+  }else fallback()
+  const action=t.category==='in'?'Пополнение':t.category==='out'?'Вывод':kind
+  const name=el('span','ledger-name',action+(title&&title!==action?' · '+title:''))
+  name.title=name.textContent
+  const state=el('span','ledger-state '+t.status,states[t.status]||t.status)
+  const meta=el('span','ledger-meta')
+  meta.append(state,el('time','',date(t.created_at)),el('span','','#'+t.ref))
+  open.append(pic,amount(t),name,meta)
+  open.onclick=()=>details(t,team,client,()=>{if(valid())reset()})
+  card.append(open,player(t))
+  return card
  }
  async function load(append){
   const current=++seq
@@ -264,7 +313,8 @@ export async function payments(client,valid,root=document.getElementById('ops'),
   more.disabled=false
   if(error||!data){info.textContent='Не удалось загрузить операции';return}
   if(methods.options.length===1)for(const m of data.methods||[])methods.add(new Option(m,m))
-  const counts=find('.tx>.tx-counts')
+  find('.ledger-summary summary small').textContent='Операций · '+data.total.toLocaleString('ru')
+  const counts=find('.ledger-summary>.tx-counts')
   counts.replaceChildren()
   for(const [key,title,value] of [['payments','Всего операций',data.total],['deposits','Пополнений',data.credits],['withdrawals','Выводов',data.payouts],['balance','Общий оборот',money(data.volume)]]){
    const box=el('div')
@@ -278,7 +328,7 @@ export async function payments(client,valid,root=document.getElementById('ops'),
   more.hidden=list.childElementCount<20||list.childElementCount>=data.total
  }
  more.onclick=()=>load(true)
- if(team)starsSummary(team,find('.tx'),valid)
+ if(team)starsSummary(team,find('.ledger-summary'),valid)
  await load(false)
 }
 
