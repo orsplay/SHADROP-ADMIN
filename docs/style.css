@@ -856,3 +856,6 @@ html{scrollbar-gutter:stable}
  .ledger .ledger-options{grid-template-columns:repeat(2,minmax(0,1fr))}
  .ledger-clear{grid-column:1/-1}
 }
+.tx-row .tx-method{min-width:0}
+.tx-row .tx-method span,.tx-row .tx-method small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tx-row .tx-method img{flex:none}

@@ -1,5 +1,5 @@
-import {portrait,balanceLabel} from './players.js?v=stars1'
-import {icon} from './overview.js?v=stars1'
+import {portrait,balanceLabel} from './players.js?v=nftrow1'
+import {icon} from './overview.js?v=nftrow1'
 
 const kinds={gift_in:'Внос подарка',gift_out:'Вывод подарка',nft_in:'Внос NFT',nft_out:'Вывод NFT',admin_credit:'Начисление',deposit:'Пополнение',sale:'Продажа подарка',win:'Выигрыш',stake:'Ставка',level_reward:'Награда уровня',withdrawal:'Вывод',withdraw:'Вывод',gift:'Выдача подарка',gift_win:'Выигрыш NFT',gift_stake:'Ставка подарком',gram_in:'Ввод GRAM',gram_out:'Вывод GRAM',stars_out:'Вывод звёзд',stars_in:'Ввод звёзд'}
 const states={paid:'Выполнено',pending:'Ожидает',processing:'В работе',rejected:'Отклонено',cancelled:'Отменено'}
@@ -76,10 +76,15 @@ function player(t){
 }
 function method(t){
  const m=el('span','tx-method')
- if(t.category==='gift'){
-  if(t.image?.startsWith('catalog_export/'))m.append(image('https://orsplay.github.io/SHADROP/'+t.image))
+ if(t.category==='gift'||(t.kind==='nft_in'&&t.item)){
+  if(t.image?.startsWith('catalog_export/')){
+   const art=image('https://shadrop.com/'+t.image)
+   art.onerror=()=>art.remove()
+   m.append(art)
+  }
   const caption=el('span','',t.item||'Подарок')
   if(t.collection&&t.collection!=='SHADROP'&&!(t.image?.includes('/Gift_')&&Math.abs(t.amount)<=300))caption.append(el('small','',t.collection))
+  m.title=[t.item,t.collection].filter(Boolean).join(' · ')
   m.append(caption)
  }else{
   const c=t.method==='STARS'?'XTR':t.method
@@ -91,7 +96,7 @@ function method(t){
 }
 function amount(t){
  const b=el('strong',t.amount<0?'negative':'positive',t.amount<0?'−':'+')
- b.append(t.category==='gift'||t.unit==='NFT'?(t.method?.toUpperCase()==='GIFT'?'1 подарок':'1 шт.'):money(Math.abs(t.amount)))
+ b.append(t.kind==='nft_in'?money(Math.abs(t.amount)):t.category==='gift'||t.unit==='NFT'?(t.method?.toUpperCase()==='GIFT'?'1 подарок':'1 шт.'):money(Math.abs(t.amount)))
  return b
 }
 async function payoutPanel(dialog,t,client,refresh){
@@ -396,7 +401,7 @@ export async function playerHistory(client,valid,root,uid,stats){
   const gift=t.unit==='NFT'||/^(gift|nft)$/i.test(t.method)
   const type=t.category==='out'?'Вывод':'Пополнение'
   title.append(el('b','',type),el('small','',date(t.created_at)))
-  row.append(title,gift?el('span','',t.item||(/nft/i.test(t.method)?'NFT':'Подарок')):method(t),amount(t),el('span','tx-tag '+t.status,states[t.status]||t.status))
+  row.append(title,gift&&t.kind!=='nft_in'?el('span','',t.item||(/nft/i.test(t.method)?'NFT':'Подарок')):method(t),amount(t),el('span','tx-tag '+t.status,states[t.status]||t.status))
   row.onclick=()=>details(t)
   return row
  }

@@ -1,6 +1,6 @@
-import {payments,dropdown} from './payments.js?v=ledger4'
-import {overview,icon} from './overview.js?v=stars1'
-import {loadPlayers,portrait,balanceLabel} from './players.js?v=stars1'
+import {payments,dropdown} from './payments.js?v=nftrow1'
+import {overview,icon} from './overview.js?v=nftrow1'
+import {loadPlayers,portrait,balanceLabel} from './players.js?v=nftrow1'
 import {createClient} from './supabase.js?v=2.120.1'
 import {key,url} from './project.js?v=49968e0-1'
 const client=createClient(url,key,{auth:{persistSession:true,storageKey:"shadrop-admin-auth-v1",autoRefreshToken:true,detectSessionInUrl:false}})
