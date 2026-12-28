@@ -178,35 +178,80 @@ export function details(t,team,client,refresh){
  document.body.append(d);d.showModal()
  if(team&&client&&t.method==='GRAM'&&/^W\d+$/.test(t.ref))payoutPanel(d,t,client,refresh)
 }
-async function starsSummary(team,root,valid){
- const box=el('div','stars-summary')
- const head=el('div','stars-heading'),refresh=el('button','stars-refresh','Обновить')
- head.append(image('./star.png'),el('b','','Telegram Stars'),refresh)
- const cards=el('div','tx-counts'),note=el('small')
- box.append(head,cards,note)
+function assetSummary(client,team,root,valid){
+ const box=el('div','asset-summary'),bar=el('div','asset-bar'),tabs=el('div','asset-tabs')
+ const refresh=el('button','asset-refresh','Обновить'),cards=el('div','tx-counts'),note=el('small')
+ tabs.setAttribute('role','group')
+ tabs.setAttribute('aria-label','Активы проекта')
+ note.setAttribute('role','status')
+ bar.append(tabs,refresh)
+ box.append(bar,cards,note)
  root.append(box)
+ const buttons=new Map()
+ let selected='XTR',report,stars
+ const format=(n,unit)=>{
+  if(n==null)return '—'
+  const digits=unit==='USD'?2:unit==='GRAM'?9:0
+  return n.toLocaleString('ru-RU',{minimumFractionDigits:unit==='USD'?2:0,maximumFractionDigits:digits})+({XTR:' ★',USD:' $',GRAM:'',NFT:' шт.'}[unit])
+ }
+ for(const [unit,name] of Object.entries({XTR:'Stars',GRAM:'GRAM',USD:'USD',NFT:'NFT'})){
+  const btn=el('button')
+  if(unit==='NFT')btn.innerHTML=icon('gifts')
+  else btn.append(image('./'+symbols[unit]))
+  btn.append(name)
+  btn.onclick=()=>{selected=unit;paint()}
+  buttons.set(unit,btn)
+  tabs.append(btn)
+ }
+ function paint(){
+  for(const [unit,button] of buttons)button.setAttribute('aria-pressed',String(selected===unit))
+  cards.replaceChildren()
+  function metric(label,n,unit=selected){
+   const card=el('div')
+   card.append(el('small','',label),el('strong','',format(n,unit)))
+   cards.append(card)
+  }
+  if(selected==='XTR'){
+   const split=stars?.balance!=null&&stars.balance===stars.total
+   metric('Баланс бота',stars?.balance)
+   metric('К выводу',split?stars.total-stars.recent:null)
+   metric('В ожидании',split?stars.recent:null)
+   metric('Сегодня · UTC',stars?.today)
+   note.textContent=split?'К выводу и в ожидании — оценка по сроку 21 день. Точная сумма доступна в Telegram.':'Сверь доступный баланс в Telegram.'
+  }else if(selected==='NFT'){
+   metric('Получено',report?.nft.received)
+   metric('Зачислено',report?.nft.credited)
+   metric('На проверке',report?.nft.review)
+   metric('Оценка при зачислении',report?.nft.stars,'XTR')
+   note.textContent='Все поступления NFT за время работы проекта. Оценка подарков зафиксирована при выдаче.'
+  }else{
+   const usd=selected==='USD'
+   const scale=usd?(report?.rate?report.rate/1e6:null):1
+   const convert=n=>n==null||scale==null?null:n/1e9*scale
+   metric(usd?'Эквивалент кошелька':'Баланс кошелька',convert(report?.balance))
+   metric('Пополнено',convert(report?.incoming))
+   metric('Выплачено',convert(report?.outgoing))
+   metric('В заявках',convert(report?.pending))
+   note.textContent=usd?(scale?'Эквивалент операций GRAM по текущему курсу. 1 GRAM ≈ '+format(scale,'USD')+'.':'Свежий курс GRAM недоступен.'):'Пополнения и выплаты в GRAM за всё время. В заявках показана сумма в обработке.'
+   if(report&&report.balance==null)note.textContent+=' Нет свежих данных о балансе кошелька.'
+  }
+  if(selected==='XTR'?!stars:!report)note.textContent=refresh.disabled?'Загрузка…':'Нет данных. Попробуй обновить сводку.'
+ }
  refresh.onclick=async()=>{
   refresh.disabled=true
   refresh.textContent='Обновляю…'
-  if(!cards.childElementCount)note.textContent='Загрузка…'
-  try{
-   const {balance,today,total,recent}=await team({action:'stars_report'})
-   if(!valid()||!box.isConnected)return
-   const split=balance!==null&&balance===total
-   cards.replaceChildren()
-   for(const [label,n] of [['Баланс бота',balance],['К выводу',split?total-recent:null],['В ожидании',split?recent:null],['Сегодня · UTC',today]]){
-    const card=el('div')
-    const value=el('strong','',n==null?'—':n.toLocaleString('ru'))
-    if(n!=null)value.append(el('span','','★'))
-    card.append(el('small','',label),value)
-    cards.append(card)
-   }
-   note.textContent=balance===null?'Telegram не вернул баланс.':split?'Суммы к выводу и в ожидании рассчитаны по сроку 21 день. Точный баланс доступен в Telegram.':'Баланс отличается от суммы заказов SHADROP. Разбивку проверьте в Telegram.'
-  }catch{cards.replaceChildren();note.textContent='Сводка Stars недоступна'}
-  finally{refresh.disabled=false;refresh.textContent='Обновить'}
+  paint()
+  const [a,b]=await Promise.allSettled([team({action:'stars_report'}),client.rpc('shadrop_asset_summary')])
+  if(!valid()||!box.isConnected)return
+  stars=a.value
+  report=b.value?.data
+  refresh.textContent='Обновить'
+  refresh.disabled=false
+  paint()
  }
- await refresh.onclick()
+ root.addEventListener('toggle',()=>{if(root.open&&!refresh.disabled)refresh.onclick()})
 }
+
 export async function payments(client,valid,root=document.getElementById('ops'),team=null){
  root.hidden=false
  root.innerHTML=`<div class="tx ledger">
@@ -310,7 +355,7 @@ export async function payments(client,valid,root=document.getElementById('ops'),
   more.hidden=list.childElementCount<20||list.childElementCount>=data.total
  }
  more.onclick=()=>load(true)
- if(team)starsSummary(team,find('.ledger-summary'),valid)
+ if(team)assetSummary(client,team,find('.ledger-summary'),valid)
  await load(false)
 }
 
