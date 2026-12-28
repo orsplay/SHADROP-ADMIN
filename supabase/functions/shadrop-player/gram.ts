@@ -12,7 +12,7 @@ export async function gramInvoice(db:any,key:string,cmd:any,config:NonNullable<R
  const {address}=config
  const {units,sender,nano}=cmd
  if(cmd.chain!=="-239"||typeof sender!=="string"||!/^0:[0-9a-f]{64}$/i.test(sender)||
-    !Number.isSafeInteger(units)||units<10||units>10000||!Number.isSafeInteger(nano)||nano<=0||nano>=1e14)return null
+    !Number.isSafeInteger(units)||units<1||units>10000||!Number.isSafeInteger(nano)||nano<100000000||nano>=1e14)return null
  const cell=beginCell().storeUint(0,32).storeStringTail("SHADROP:"+crypto.randomUUID()).endCell()
  const {data:id,error}=await db.rpc("shadrop_market_invoice",{
   session_key:key,sender_raw:sender.toLowerCase(),receiver_raw:address.toRawString(),units,amount_nano:nano,memo_hash:cell.hash().toString("base64")
