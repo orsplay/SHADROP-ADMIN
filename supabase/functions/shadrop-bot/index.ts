@@ -1,3 +1,4 @@
+import {dispatch} from "./notices.ts"
 import {createClient} from "npm:@supabase/supabase-js@2.120.1"
 
 const db=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS")||"{}").default,{auth:{persistSession:false,autoRefreshToken:false}})
@@ -10,6 +11,7 @@ async function login(args:Record<string,unknown>){
 }
 
 Deno.serve(async req=>{
+  if(new URL(req.url).pathname.endsWith("/notices"))return dispatch(req,db)
   const origin=req.headers.get("origin")
   if(origin==="https://shadrop.com"||origin==="https://www.shadrop.com"){
     const headers={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"content-type","Cache-Control":"no-store","Vary":"Origin"}
