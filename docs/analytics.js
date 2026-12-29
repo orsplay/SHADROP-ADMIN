@@ -1,4 +1,4 @@
-import {graph,icon,periodPicker} from './overview.js?v=ui5'
+import {graph,icon,periodPicker} from './overview.js?v=ui6'
 import {amountHTML} from './money.js?v=2'
 
 const count=n=>n.toLocaleString('ru-RU')

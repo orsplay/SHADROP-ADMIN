@@ -1,7 +1,8 @@
-import {periodPicker,icon} from './overview.js?v=ui5'
+import {permissionNote} from './permissions.js?v=1'
+import {periodPicker,icon} from './overview.js?v=ui6'
 import {pagination} from './pagination.js?v=1'
 
-const kinds={reply:'Ответ в поддержке',status:'Статус обращения',block:'Доступ игрока',
+const kinds={permissions:'Права сотрудника',reply:'Ответ в поддержке',status:'Статус обращения',block:'Доступ игрока',
  credit:'Начисление',debit:'Списание',gift:'Выдача подарка',maintenance:'Техработы'}
 
 export async function journal(client,root,valid,members,labels){
@@ -42,7 +43,8 @@ export async function journal(client,root,valid,members,labels){
    player.append(link)
   }else player.textContent='—'
   const ticket=['reply','status'].includes(entry.kind)&&/^#(\d+)\s*(\w*)$/.exec(entry.detail)
-  if(ticket){
+  if(entry.kind==='permissions')details.textContent=permissionNote(entry.detail,names)
+  else if(ticket){
    const link=document.createElement('a')
    link.href='#support/'+ticket[1]
    link.textContent='№ '+ticket[1]

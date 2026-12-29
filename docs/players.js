@@ -1,9 +1,9 @@
 import {risks,markRisk,riskCard} from './risk.js?v=1'
 import {confirmAction} from './dialogs.js?v=1'
 import {pagination} from './pagination.js?v=1'
-import {icon,report} from './overview.js?v=ui5'
+import {icon,report} from './overview.js?v=ui6'
 import {balanceLabel,amountHTML,convert,rates} from './money.js?v=2'
-import {playerHistory} from './payments.js?v=ui5'
+import {playerHistory} from './payments.js?v=ui6'
 const get=id=>document.getElementById(id)
 const stamp=time=>new Date(time).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})
 const usd=n=>(n/100).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+' $'
@@ -118,13 +118,14 @@ function fields(kind,items){
  if(kind==='gifts')return [['Telegram ID','Подарок','Цена','Получен'],items.map(g=>[id(g),giftLabel(g),balanceLabel(g.price*3),stamp(g.acquired_at)]),'Инвентарь пуст']
  return [['Telegram ID','Операция','Сумма','Дата'],items.map(t=>[id(t),types[t.type]||t.type,balanceLabel(t.amount*(t.currency==="USDT"?2:t.currency==="THIRD"?1:3)),stamp(t.created_at)]),'Пока нет транзакций']
 }
-export async function loadPlayers(client,view,valid,owner,actionForm){
+export async function loadPlayers(client,view,valid,owner,actionForm,can){
  const root=get('players')
  root.replaceChildren()
  root.hidden=!['users','gifts'].includes(view)
  if(root.hidden)return
  const selected=view==='users'&&location.hash.match(/^#users\/(\d{1,16})(?:\/stats)?$/)?.[1]
- const detailed=selected&&location.hash==='#users/'+selected+'/stats'
+ const showStats=can('payments')&&can('gifts')
+ const detailed=showStats&&selected&&location.hash==='#users/'+selected+'/stats'
  const status=get('status')
  const error=()=>{if(valid())status.textContent='Не удалось загрузить данные. Повторите позже.'}
  status.textContent='Загрузка…'
@@ -276,7 +277,7 @@ export async function loadPlayers(client,view,valid,owner,actionForm){
    open.insertAdjacentHTML('afterbegin',icon('chart'))
    open.className='stats-link'
    open.href='#users/'+selected+'/stats'
-   dates.append(open)
+   if(showStats)dates.append(open)
    const stats=node('div')
    stats.className='facts'
    if(owner){
@@ -344,7 +345,7 @@ export async function loadPlayers(client,view,valid,owner,actionForm){
     tools.append(credit,debit,gift,block)
     info.append(tools)
    }
-   info.append(stats)
+   if(showStats)info.append(stats)
    const activity=card(),tabs=node('div')
    activity.classList.add('personal')
    tabs.className='history-tabs'
@@ -353,6 +354,7 @@ export async function loadPlayers(client,view,valid,owner,actionForm){
    activity.append(tabs)
    let active
    for(const [key,title] of [['cash','Транзакции'],['game','Игры'],['gifts','Подарки'],['tickets','Обращения'],['audit','Действия команды']]){
+    if(key==='cash'&&!can('payments')||key==='tickets'&&!can('support')||key==='gifts'&&!can('gifts'))continue
     const panel=node('div')
     panel.hidden=true
     panel.className='player-panel'

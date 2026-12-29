@@ -1,6 +1,6 @@
 import {risks,markRisk} from './risk.js?v=1'
 import {pagination} from './pagination.js?v=1'
-import {details} from './payments.js?v=ui5'
+import {details} from './payments.js?v=ui6'
 import {balanceLabel,amountHTML,convert} from './money.js?v=2'
 
 const paths={

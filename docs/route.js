@@ -1,13 +1,14 @@
-import {journal} from './journal.js?v=1'
-import {broadcasts} from './broadcasts.js?v=1'
-import {analytics} from './analytics.js?v=1'
+import {editPermissions} from './permissions.js?v=1'
+import {journal} from './journal.js?v=2'
+import {broadcasts} from './broadcasts.js?v=2'
+import {analytics} from './analytics.js?v=2'
 import {promos} from './promos.js?v=1'
 import {confirmAction} from './dialogs.js?v=1'
 import {economy,balances} from './economy.js?v=ui2'
-import {payments,dropdown,repricePayments} from './payments.js?v=ui5'
-import {overview,icon} from './overview.js?v=ui5'
+import {payments,dropdown,repricePayments} from './payments.js?v=ui6'
+import {overview,icon} from './overview.js?v=ui6'
 import {rates,numberIn,symbols,label as currencyLabel} from './money.js?v=2'
-import {loadPlayers,portrait} from './players.js?v=ui5'
+import {loadPlayers,portrait} from './players.js?v=ui6'
 import {createClient} from './supabase.js?v=2.120.1'
 import {key,url} from './project.js?v=49968e0-1'
 const client=createClient(url,key,{auth:{persistSession:true,storageKey:"shadrop-admin-auth-v1",autoRefreshToken:true,detectSessionInUrl:false}})
@@ -36,7 +37,7 @@ async function leave(message=''){
  if(error)location.reload()
 }
 async function membership(){
- const {data,error}=await client.from('shadrop_staff').select('role,active,user_id').eq('active',true).maybeSingle()
+ const {data,error}=await client.from('shadrop_staff').select('role,active,user_id,permissions').eq('active',true).maybeSingle()
  if(error)throw Object.assign(Error('Ошибка связи. Обновите страницу для проверки доступа.'),{network:true})
  if(!data)throw Error('Доступ закрыт. Обратитесь к владельцу SHADROP.')
  return data
@@ -58,6 +59,11 @@ function staffRow(item){
  cell.append(node('span',item.active?'Активен':'Приостановлен',item.active?'badge paid':'badge'))
  if(item.last)tr.cells[0].append(node('small','Вход · '+new Date(item.last).toLocaleString('ru')))
  if(item.role==='owner')return
+ const rights=makeButton('Права',()=>editPermissions(client,item,message=>{
+  if(tr.isConnected)el('status').textContent=message
+ }))
+ rights.className='rights'
+ cell.append(rights)
  cell.append(makeButton('Сменить пароль',()=>actionForm('Сменить пароль',item.email,
   '<label>Новый пароль<input name="password" type="password" autocomplete="new-password" minlength="15" maxlength="72" required></label>',
   data=>({action:'password',id:item.user_id,password:data.password}))))
@@ -78,7 +84,12 @@ async function render(){
  const expanded=el('ops').querySelector('.funds details')?.open
  const owner=member.role==='owner'
  const key=location.hash.slice(1).split('/')[0]
- const view=Object.hasOwn(pages,key)&&(owner||!['staff','project','economy','promos','analytics','broadcasts','journal'].includes(key))?key:'home'
+ const rights=member.permissions||[]
+ const can=id=>owner||rights.includes(id)
+ const visible=id=>owner||id==='settings'||(id==='home'?can('payments')&&can('support'):
+  id==='withdrawals'?can('payments'):can(id))
+ const fallback=['home','support','users','gifts','settings'].find(visible)
+ const view=Object.hasOwn(pages,key)&&visible(key)?key:fallback
  el('dashboard').dataset.view=view
  el('title').textContent=pages[view]
  if(owner&&['home','analytics','staff','journal'].includes(view)){
@@ -93,7 +104,7 @@ async function render(){
  }
  const current=view==='journal'?'staff':view==='analytics'?'home':view==='withdrawals'?'payments':['project','economy','banners','promos','broadcasts'].includes(view)?'settings':view
  const captions={home:'Обзор',users:'Игроки',payments:'Операции',gifts:'Предметы',support:'Чаты',staff:'Команда'}
- el('links').innerHTML=Object.keys(captions).filter(id=>owner||id!=='staff').map(id=>
+ el('links').innerHTML=Object.keys(captions).filter(visible).map(id=>
   '<a href="#'+id+'" '+(current===id?'aria-current="page"':'')+'>'+icon(id)+'<span>'+pages[id]+'</span><small>'+captions[id]+'</small></a>').join('')
  if(current==='settings')el('my-picture').setAttribute('aria-current','page')
  else el('my-picture').removeAttribute('aria-current')
@@ -116,7 +127,7 @@ async function render(){
   if(!valid())return
   if(numberIn(1)==='—')el('status').textContent='Курс временно недоступен. Выбери другую валюту.'
  }
- await loadPlayers(client,view,valid,owner,actionForm)
+ await loadPlayers(client,view,valid,owner,actionForm,can)
  if(!valid())return
  try{
   if(view==='analytics'&&owner){
@@ -127,7 +138,7 @@ async function render(){
   if(view==='promos'&&owner)await promos(client,el('ops'),valid,actionForm)
   if(view==='economy'&&owner)await economy(client,el('ops'),valid)
   if(view==='payments')await payments(client,valid,undefined,owner?team:null)
-  if(view==='support')await inbox(valid)
+  if(view==='support')await inbox(valid,can)
   if(view==='project'&&owner)await project(client,el('ops'),valid,dropdown)
   if(valid()&&['project','economy'].includes(view)){
    await rates()
@@ -216,7 +227,10 @@ async function check(){
   const next=await membership()
   if(old!==member)return
   member=next
-  if(old.role!==next.role)await render()
+  if(old.role!==next.role||JSON.stringify(old.permissions)!==JSON.stringify(next.permissions)){
+   for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close()
+   await render()
+  }
  }catch(err){if(old===member){if(err.network)reset(err.message);else await leave(err.message)}}
 }
 window.onhashchange=()=>{
@@ -371,7 +385,7 @@ function viewPhoto(img){
  document.body.append(dlg)
  dlg.showModal()
 }
-async function inbox(valid){
+async function inbox(valid,can){
  const panel=el('ops')
  panel.hidden=false
  const id=location.hash.match(/^#support\/(\d+)$/)?.[1]
@@ -413,7 +427,9 @@ async function inbox(valid){
   top.append(back,content)
   for(const [key,label] of Object.entries(labels))state.add(new Option(label,key))
   state.setAttribute('aria-label','Статус обращения')
+  state.disabled=!can('status')
   state.onchange=async()=>{
+   if(!can('status'))return
    state.disabled=true
    try{await team({action:'status',ticket:id,status:state.value,request:crypto.randomUUID()});await update()}
    catch(e){el('status').textContent=e.message;previous=''}
@@ -450,10 +466,11 @@ async function inbox(valid){
     e.preventDefault();form.requestSubmit()
    }
   }
+  form.hidden=!can('reply')
   form.append(clip,file,input,send)
   form.onsubmit=async e=>{
    e.preventDefault()
-   if(send.disabled||!photo&&!input.value.trim())return
+   if(!can('reply')||send.disabled||!photo&&!input.value.trim())return
    pending=true;controls();error.textContent=''
    try{
     await team({action:'reply',ticket:id,body:input.value.trim()||'Фото',photo,request:crypto.randomUUID()})
@@ -486,7 +503,7 @@ async function inbox(valid){
      const a=node('a',null,'ticket'),p=t.shadrop_players||{},m=t.shadrop_messages?.[0]
      a.href='#support/'+t.id
      if(String(t.id)===id)a.setAttribute('aria-current','page')
-     const name=p.first_name||p.username||'Игрок'
+     const name=p.first_name||p.username||'ID '+t.telegram_id
      const date=new Date(t.updated_at)
      const stamp=date.toDateString()===new Date().toDateString()?date.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'}):date.toLocaleDateString('ru',{day:'numeric',month:'short'})
      a.append(portrait(p),node('b',name),node('time',stamp),
@@ -513,12 +530,12 @@ async function inbox(valid){
      if(!valid())return
      if(error)throw error
      content.replaceChildren(node('h2','#'+id+' · '+t.subject))
-     const link=node('a',(t.shadrop_players?.first_name||'Игрок')+' · '+t.telegram_id,'more')
-     link.href='#users/'+t.telegram_id
+     const link=node(can('users')?'a':'span',(t.shadrop_players?.first_name||'Игрок')+' · '+t.telegram_id,'more')
+     if(can('users'))link.href='#users/'+t.telegram_id
      content.append(link)
      state.value=t.status
      closed=t.status==='closed';controls()
-     input.form.hidden=closed
+     input.form.hidden=closed||!can('reply')
      const stick=thread.scrollHeight-thread.scrollTop-thread.clientHeight<70
      const existing=new Map(Array.from(thread.children,x=>[x.dataset.mid,x]))
      const ids=new Set(messages.map(m=>String(m.id)))

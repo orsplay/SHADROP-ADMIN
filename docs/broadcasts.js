@@ -1,4 +1,4 @@
-import {icon} from './overview.js?v=ui5'
+import {icon} from './overview.js?v=ui6'
 
 const types={text:'Текст',photo:'Фото',animation:'GIF',sticker:'Стикер',video:'Видео',document:'Файл'}
 
