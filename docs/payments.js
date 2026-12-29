@@ -1,8 +1,9 @@
+import {riskCard} from './risk.js?v=1'
 import {confirmAction} from './dialogs.js?v=1'
 import {pagination} from './pagination.js?v=1'
 import {balanceLabel,symbols,numberIn,label as amountLabel,rates} from './money.js?v=2'
-import {portrait} from './players.js?v=ui3'
-import {icon} from './overview.js?v=ui3'
+import {portrait} from './players.js?v=ui4'
+import {icon} from './overview.js?v=ui4'
 
 const kinds={gift_in:'Внос подарка',gift_out:'Вывод подарка',nft_in:'Внос NFT',nft_out:'Вывод NFT',admin_credit:'Начисление',deposit:'Пополнение',sale:'Продажа подарка',win:'Выигрыш',stake:'Ставка',level_reward:'Награда уровня',withdrawal:'Вывод',withdraw:'Вывод',gift:'Выдача подарка',gift_win:'Выигрыш NFT',gift_stake:'Ставка подарком',gram_in:'Ввод GRAM',gram_out:'Вывод GRAM',stars_out:'Вывод звёзд',stars_in:'Ввод звёзд'}
 const states={paid:'Выполнено',pending:'Ожидает',processing:'В работе',rejected:'Отклонено',cancelled:'Отменено'}
@@ -144,6 +145,7 @@ async function payoutPanel(dialog,t,client,refresh){
   if(error){panel.replaceChildren(el('small','','Обнови список и проверь статус заявки.'));return}
   panel.replaceChildren(el('strong','',p.nano/1e9+' GRAM'+(document.getElementById('unit').value==='GRAM'?'':' (≈ '+amountLabel(p.nano/1e9,'GRAM')+')')+' · '+states[p.status]))
   const field=(title,value)=>panel.append(el('small','',title),el('code','',value))
+  if(p.status==='pending')panel.append(riskCard(p.risk,dialog))
   field('Получатель',p.address)
   function button(label,op){
    const b=el('button',op,label)

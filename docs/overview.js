@@ -1,5 +1,6 @@
+import {risks,markRisk} from './risk.js?v=1'
 import {pagination} from './pagination.js?v=1'
-import {details} from './payments.js?v=ui3'
+import {details} from './payments.js?v=ui4'
 import {balanceLabel,amountHTML,convert} from './money.js?v=2'
 
 const paths={
@@ -243,7 +244,7 @@ function graph(chart,points,unit,rate,currency){
  }
 }
 const labels={pending:'Ожидает',processing:'В работе',paid:'Выплачено',rejected:'Отклонена',cancelled:'Отменена'}
-async function queue(client,box,valid,all){
+async function queue(client,box,valid,all,team){
  box.innerHTML='<div class="work-heading"><h2>'+icon('withdrawals')+(all?'Заявки':'Последние заявки на вывод')+'</h2>'+(all?'<select aria-label="Статус"><option value="">Все статусы</option>'+Object.entries(labels).map(([v,l])=>'<option value="'+v+'">'+l+'</option>').join('')+'</select>':'<a href="#withdrawals">Все '+icon('right')+'</a>')+'</div><div class="scroll"><table><thead><tr><th>Пользователь</th><th>Сумма</th><th>Способ</th><th>Дата</th><th>Статус</th></tr></thead><tbody></tbody></table></div><div class="zero"></div>'
  const filter=box.querySelector('select'),body=box.querySelector('tbody'),empty=box.querySelector('.zero')
  const pager=all?pagination(box,load):null
@@ -261,10 +262,14 @@ async function queue(client,box,valid,all){
   empty.hidden=!!data?.length
   empty.innerHTML=icon('empty')+(error?'Не удалось загрузить заявки':'Заявок пока нет')
   if(error)return
-  for(const item of data.slice(0,size)){
+  const rows=data.slice(0,size)
+  const pending=rows.filter(item=>item.method==='GRAM'&&item.status==='pending')
+  const reports=team?await risks(client,pending.map(item=>item.telegram_id)):{}
+  if(!valid()||seq!==n)return
+  for(const item of rows){
    const tr=body.insertRow(),link=document.createElement('a')
    tr.tabIndex=0
-   tr.onclick=e=>{if(!e.target.closest('a'))details({...item,...item.shadrop_players,ref:'W'+item.id,kind:'withdrawal',amount:-item.amount_thirds,category:'out'})}
+   tr.onclick=e=>{if(!e.target.closest('a'))details({...item,...item.shadrop_players,ref:'W'+item.id,kind:'withdrawal',amount:-item.amount_thirds,category:'out'},item.method==='GRAM'?team:null,client,()=>{if(valid())load(page)})}
    tr.onkeydown=e=>{if(e.key==='Enter'&&e.target===tr)tr.click()}
    link.href='#users/'+item.telegram_id
    link.textContent=item.shadrop_players?.first_name||item.telegram_id
@@ -272,18 +277,22 @@ async function queue(client,box,valid,all){
    for(const v of [balanceLabel(item.amount_thirds),item.method,new Date(item.created_at).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})])tr.insertCell().textContent=v
    const tag=document.createElement('span')
    tag.textContent=labels[item.status];tag.className='badge '+item.status
+   if(team&&pending.includes(item)){
+    const r=reports[item.telegram_id]
+    if(!r||r.level==='high')markRisk(tag,r,true)
+   }
    tr.insertCell().append(tag)
   }
  }
  if(filter)filter.onchange=()=>load(0)
  await load(0)
 }
-export async function overview(client,valid,all,owner=false){
+export async function overview(client,valid,all,team=null){
  const root=document.getElementById('ops')
  root.hidden=false
  const box=document.createElement('div')
  box.className='work-card requests'
- if(all){root.append(box);return queue(client,box,valid,true)}
+ if(all){root.append(box);return queue(client,box,valid,true,team)}
  const {data,error}=await client.rpc('shadrop_overview')
  if(!valid())return
  if(error||!data)throw Error()
@@ -297,6 +306,6 @@ export async function overview(client,valid,all,owner=false){
   </div>
   <div class="home-report"></div>`
  root.append(box)
- report(root.querySelector('.home-report'),client,valid,null,data,owner)
- await queue(client,box,valid,false)
+ report(root.querySelector('.home-report'),client,valid,null,data,!!team)
+ await queue(client,box,valid,false,team)
 }

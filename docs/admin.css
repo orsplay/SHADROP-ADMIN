@@ -453,6 +453,33 @@ html,body,body:has(#login:not([hidden])),#dashboard {background:var(--base);colo
   #dashboard #links a small {font-size:clamp(8px,2.4vw,11px)}
 }
 
+/* Антифрод */
+.risk-mark {display:inline-flex;align-items:center;gap:6px;color:var(--dim);font:550 12px/1.35 Onest}
+.risk-mark:before {content:'';flex:none;width:7px;height:7px;background:currentColor;border-radius:50%}
+.risk-mark.high {color:#ff858d}
+.risk-mark.medium {color:var(--gold)}
+.risk-mark.low {color:var(--mint)}
+#players .player-link .risk-mark {margin-top:4px;display:flex}
+#dashboard .requests .risk-mark {white-space:nowrap}
+.risk-card {border:0;border-radius:9px;padding:0 12px;margin:14px 0 0;background:var(--raised);font:500 13px/1.45 Onest;color:var(--dim)}
+.risk-card summary {display:flex;align-items:center;gap:8px;list-style:none;padding:10px 0;color:var(--text);font:600 13px Onest}
+.risk-card summary::-webkit-details-marker {display:none}
+.risk-card summary:after {content:'';width:6px;height:6px;border:solid var(--dim);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 3px 4px auto;flex:none}
+.risk-card[open] {padding-bottom:10px}
+.risk-card[open] summary:after {transform:rotate(225deg);margin-top:6px}
+.risk-card ul {list-style:none;padding:0;margin:0}
+.risk-card li {display:flex;align-items:baseline;gap:4px 14px;padding:7px 0;flex-wrap:wrap}
+.risk-card li+li {border-top:1px solid var(--edge)}
+.risk-card li a {font-weight:600;color:var(--gold);text-decoration:none}
+.risk-card li a:hover {text-decoration:underline}
+dialog .risk-card {margin:2px 0 6px}
+dialog .risk-card li {display:grid}
+@media(max-width:520px){
+ .risk-card summary {flex-wrap:wrap}
+ .risk-card li {display:grid}
+ .risk-card .risk-mark.unknown {max-width:48%}
+}
+
 /* Игрок */
 #title {display:flex;align-items:center;gap:11px}
 #dashboard .profile-back,#dashboard .stats-link,#players .player-name button {

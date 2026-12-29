@@ -1,8 +1,9 @@
+import {risks,markRisk,riskCard} from './risk.js?v=1'
 import {confirmAction} from './dialogs.js?v=1'
 import {pagination} from './pagination.js?v=1'
-import {icon,report} from './overview.js?v=ui3'
+import {icon,report} from './overview.js?v=ui4'
 import {balanceLabel,amountHTML,convert,rates} from './money.js?v=2'
-import {playerHistory} from './payments.js?v=ui3'
+import {playerHistory} from './payments.js?v=ui4'
 const get=id=>document.getElementById(id)
 const stamp=time=>new Date(time).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})
 const usd=n=>(n/100).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+' $'
@@ -189,6 +190,17 @@ export async function loadPlayers(client,view,valid,owner,actionForm){
    }else if(search&&!rows.length)box.append(node('p','Ничего не найдено'))
    else table(box,...fields(kind,rows))
    pager.show(index,total??rows.length)
+   if(owner&&kind==='users'&&rows.length){
+    const reports=await risks(client,rows.map(p=>p.telegram_id))
+    if(!valid()||ticket!==seq)return
+    box.querySelectorAll('.player-link').forEach((link,i)=>{
+     const r=reports[rows[i].telegram_id]
+     if(r?.level==='low'||r?.level==='unknown')return
+     const badge=node('span')
+     markRisk(badge,r)
+     link.append(badge)
+    })
+   }
   }
   await page(pager.index)
  }
@@ -246,6 +258,13 @@ export async function loadPlayers(client,view,valid,owner,actionForm){
     dates.append(date)
    }
    info.append(dates)
+   if(owner){
+    const slot=node('div')
+    info.append(slot)
+    risks(client,[selected]).then(data=>{
+     if(valid())slot.replaceWith(riskCard(data[selected]))
+    })
+   }
    if(detailed){
     const graph=node('div')
     root.append(graph)
