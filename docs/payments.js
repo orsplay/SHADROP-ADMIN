@@ -2,8 +2,8 @@ import {riskCard} from './risk.js?v=1'
 import {confirmAction} from './dialogs.js?v=1'
 import {pagination} from './pagination.js?v=1'
 import {balanceLabel,symbols,numberIn,label as amountLabel,rates} from './money.js?v=2'
-import {portrait} from './players.js?v=ui4'
-import {icon} from './overview.js?v=ui4'
+import {portrait} from './players.js?v=ui5'
+import {icon} from './overview.js?v=ui5'
 
 const kinds={gift_in:'Внос подарка',gift_out:'Вывод подарка',nft_in:'Внос NFT',nft_out:'Вывод NFT',admin_credit:'Начисление',deposit:'Пополнение',sale:'Продажа подарка',win:'Выигрыш',stake:'Ставка',level_reward:'Награда уровня',withdrawal:'Вывод',withdraw:'Вывод',gift:'Выдача подарка',gift_win:'Выигрыш NFT',gift_stake:'Ставка подарком',gram_in:'Ввод GRAM',gram_out:'Вывод GRAM',stars_out:'Вывод звёзд',stars_in:'Ввод звёзд'}
 const states={paid:'Выполнено',pending:'Ожидает',processing:'В работе',rejected:'Отклонено',cancelled:'Отменено'}

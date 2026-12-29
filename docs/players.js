@@ -1,9 +1,9 @@
 import {risks,markRisk,riskCard} from './risk.js?v=1'
 import {confirmAction} from './dialogs.js?v=1'
 import {pagination} from './pagination.js?v=1'
-import {icon,report} from './overview.js?v=ui4'
+import {icon,report} from './overview.js?v=ui5'
 import {balanceLabel,amountHTML,convert,rates} from './money.js?v=2'
-import {playerHistory} from './payments.js?v=ui4'
+import {playerHistory} from './payments.js?v=ui5'
 const get=id=>document.getElementById(id)
 const stamp=time=>new Date(time).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})
 const usd=n=>(n/100).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+' $'

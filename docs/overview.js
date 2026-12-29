@@ -1,6 +1,6 @@
 import {risks,markRisk} from './risk.js?v=1'
 import {pagination} from './pagination.js?v=1'
-import {details} from './payments.js?v=ui4'
+import {details} from './payments.js?v=ui5'
 import {balanceLabel,amountHTML,convert} from './money.js?v=2'
 
 const paths={
@@ -84,12 +84,6 @@ async function showProfit(box,client,start,end,valid){
 export async function report(root,client,valid,player=null,overview=null,owner=false){
  root.classList.add('report')
  root.innerHTML=`
- <div class="period">
-  <div class="presets"><b>${icon('calendar')}Период</b>${presets.map(([n,s])=>`<button data-days="${n}">${s}</button>`).join('')}</div>
-  <div class="calendar"><input type="date" aria-label="С даты">—<input type="date" aria-label="По дату">
-   <button class="clear-period" aria-label="Сбросить период" title="Сбросить период">${icon('reset')}</button>
-  </div>
- </div>
  ${owner?'<div class="profit" aria-label="Прибыль за период" hidden></div>':''}
  <div class="work-card stats">
   <div class="kpis"></div>
@@ -103,10 +97,8 @@ export async function report(root,client,valid,player=null,overview=null,owner=f
   </div>
  </div>`
  const find=s=>root.querySelector(s)
- const [from,to]=root.querySelectorAll('input')
- const buttons=root.querySelectorAll('[data-days]'),status=find('.period-info'),csv=find('.csv')
+ const status=find('.period-info'),csv=find('.csv')
  const kpis=find('.kpis'),chart=find('.diagram'),profit=find('.profit')
- let seq=0
  function metric(key,title,value,href){
   const cell=document.createElement(href?'a':'div')
   if(href)cell.href=href
@@ -114,28 +106,17 @@ export async function report(root,client,valid,player=null,overview=null,owner=f
   cell.innerHTML='<h2>'+icon(key)+title+'</h2><strong>'+value+'</strong>'
   kpis.append(cell)
  }
- async function load(p){
-  const id=++seq,today=isoDate(Date.now())
-  const start=p.days==null?p.start:p.days?isoDate(Date.now()-(p.days-1)*86400000):null
-  const end=p.days==null?p.end:today
-  from.max=to.max=today
-  from.value=start||'';to.value=end||''
-  for(const button of buttons)button.setAttribute('aria-pressed',String(+button.dataset.days===p.days))
+ await periodPicker(root,valid,()=>{
   csv.disabled=true
   chart.replaceChildren();kpis.replaceChildren()
   if(profit)profit.hidden=true
-  if(!end||end>today||start>end||start&&start<'2000-01-01'){
-   status.textContent='Проверь даты начала и конца периода'
-   return
-  }
-  period=p
+ },async(start,end,current)=>{
   if(profit){
    profit.hidden=false
-   showProfit(profit,client,start,end,()=>valid()&&id===seq)
+   showProfit(profit,client,start,end,current)
   }
-  status.textContent='Загрузка…'
   const {data,error}=await client.rpc('shadrop_admin_flows',{start_day:start,end_day:end,player_id:player})
-  if(!valid()||id!==seq)return
+  if(!current())return
   if(error||!data?.points?.length){status.textContent='Не удалось загрузить период. Выбери его ещё раз.';return}
   const points=data.points
   const sum=key=>points.reduce((s,d)=>s+Number(d[key]),0)
@@ -162,20 +143,54 @@ export async function report(root,client,valid,player=null,overview=null,owner=f
    a.click()
    setTimeout(()=>URL.revokeObjectURL(a.href),1000)
   }
+ })
+}
+
+export async function periodPicker(root,valid,reset,show){
+ root.insertAdjacentHTML('afterbegin',`
+ <div class="period">
+  <div class="presets"><b>${icon('calendar')}Период</b>${presets.map(([n,s])=>`<button data-days="${n}">${s}</button>`).join('')}</div>
+  <div class="calendar"><input type="date" aria-label="С даты">—<input type="date" aria-label="По дату">
+   <button class="clear-period" aria-label="Сбросить период" title="Сбросить период">${icon('reset')}</button>
+  </div>
+ </div>
+`)
+ const [from,to]=root.querySelectorAll('.period input')
+ const buttons=root.querySelectorAll('[data-days]'),status=root.querySelector('.period-info')
+ let seq=0
+ async function load(p){
+  const id=++seq,today=isoDate(Date.now())
+  const start=p.days==null?p.start:p.days?isoDate(Date.now()-(p.days-1)*86400000):null
+  const end=p.days==null?p.end:today
+  from.max=to.max=today
+  from.value=start||'';to.value=end||''
+  for(const button of buttons)button.setAttribute('aria-pressed',String(+button.dataset.days===p.days))
+  reset()
+  if(!end||end>today||start>end||start&&start<'2000-01-01'){
+   status.textContent='Проверь даты начала и конца периода'
+   return
+  }
+  period=p
+  status.textContent='Загрузка…'
+  await show(start,end,()=>valid()&&id===seq)
  }
  for(const button of buttons)button.onclick=()=>load({days:+button.dataset.days})
- find('.clear-period').onclick=()=>load({days:30})
+ root.querySelector('.clear-period').onclick=()=>load({days:30})
  from.onchange=to.onchange=()=>load({start:from.value||null,end:to.value})
  await load(period)
 }
 
-function graph(chart,points,unit,rate,currency){
+export function graph(chart,points,unit,rate,currency){
+ const people=currency==='people'
+ const [first,second]=people?['Активные','Новые']:['Пополнения','Выводы']
+ const format=people?number:balanceLabel
  const n=points.length
  const max=Math.max(0,...points.flatMap(d=>[d.incoming,d.outgoing]))*rate
  const power=10**Math.floor(Math.log10((max||5)/5))
- const step=power*([1,1.5,2,2.5,3,4,5,6,8,10].find(v=>v*power*5>=max)||10)
+ const rawStep=power*([1,1.5,2,2.5,3,4,5,6,8,10].find(v=>v*power*5>=max)||10)
+ const step=people?Math.ceil(rawStep):rawStep
  const compact=new Intl.NumberFormat('ru',{notation:'compact',maximumSignificantDigits:3})
- const suffix={USD:'$',RUB:'₽',XTR:'★',GRAM:'GRAM'}[currency]
+ const suffix={people:'чел.',USD:'$',RUB:'₽',XTR:'★',GRAM:'GRAM'}[currency]
  const x=i=>1000*i/(n-1)
  const height=value=>100-100*value*rate/(step*5)
  const caption=d=>unit==='hour'?d.slice(11):unit==='month'?d.slice(5,7)+'.'+d.slice(2,4):dayLabel(d).slice(0,5)
@@ -203,8 +218,8 @@ function graph(chart,points,unit,rate,currency){
   const b=document.createElement('button')
   b.className='day'
   const when=unit==='day'?dayLabel(d.d):unit==='hour'?dayLabel(d.d)+' · '+caption(d.d):d.d.slice(5,7)+'.'+d.d.slice(0,4)
-  const incoming=balanceLabel(d.incoming),outgoing=balanceLabel(d.outgoing)
-  b.setAttribute('aria-label',when+' · Пополнения '+incoming+' · Выводы '+outgoing)
+  const incoming=format(d.incoming),outgoing=format(d.outgoing)
+  b.setAttribute('aria-label',when+' · '+first+' '+incoming+' · '+second+' '+outgoing)
   b.style.left=x(i)/10+'%'
   b.style.width=100/(n-1)+'%'
   b.style.setProperty('--in',height(d.incoming)+'%')
@@ -226,8 +241,8 @@ function graph(chart,points,unit,rate,currency){
    grid.querySelector('.marked')?.classList.remove('marked')
    b.classList.add('marked')
    tip.firstChild.textContent=when
-   tip.children[1].textContent=incoming+' · Пополнения'
-   tip.children[2].textContent=outgoing+' · Выводы'
+   tip.children[1].textContent=incoming+' · '+first
+   tip.children[2].textContent=outgoing+' · '+second
    tip.hidden=false
    const x0=grid.clientWidth*i/(n-1),w=tip.offsetWidth
    tip.style.left=Math.max(0,Math.min(grid.clientWidth-w,x0+w+12>grid.clientWidth?x0-w-12:x0+12))+'px'

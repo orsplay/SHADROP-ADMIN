@@ -1,18 +1,20 @@
+import {analytics} from './analytics.js?v=1'
 import {promos} from './promos.js?v=1'
 import {confirmAction} from './dialogs.js?v=1'
 import {economy,balances} from './economy.js?v=ui2'
-import {payments,dropdown,repricePayments} from './payments.js?v=ui4'
-import {overview,icon} from './overview.js?v=ui4'
+import {payments,dropdown,repricePayments} from './payments.js?v=ui5'
+import {overview,icon} from './overview.js?v=ui5'
 import {rates,numberIn,symbols,label as currencyLabel} from './money.js?v=2'
-import {loadPlayers,portrait} from './players.js?v=ui4'
+import {loadPlayers,portrait} from './players.js?v=ui5'
 import {createClient} from './supabase.js?v=2.120.1'
 import {key,url} from './project.js?v=49968e0-1'
 const client=createClient(url,key,{auth:{persistSession:true,storageKey:"shadrop-admin-auth-v1",autoRefreshToken:true,detectSessionInUrl:false}})
 const el=id=>document.getElementById(id)
 
-const pages={promos:'Промокоды',economy:'Управление бонусами',project:'Настройки проекта',home:'Обзор',users:'Пользователи',payments:'Транзакции',gifts:'Инвентарь',support:'Поддержка',staff:'Сотрудники',settings:'Профиль',withdrawals:'Выводы',banners:'Баннеры'}
+const pages={analytics:'Аналитика',promos:'Промокоды',economy:'Управление бонусами',project:'Настройки проекта',home:'Обзор',users:'Пользователи',payments:'Транзакции',gifts:'Инвентарь',support:'Поддержка',staff:'Сотрудники',settings:'Профиль',withdrawals:'Выводы',banners:'Баннеры'}
 let member=null, version=0
 function reset(message=''){
+ clearInterval(poll)
  version++
  member=null
  delete el('players').directoryState
@@ -74,10 +76,18 @@ async function render(){
  const expanded=el('ops').querySelector('.funds details')?.open
  const owner=member.role==='owner'
  const key=location.hash.slice(1).split('/')[0]
- const view=Object.hasOwn(pages,key)&&(owner||!['staff','project','economy','promos'].includes(key))?key:'home'
+ const view=Object.hasOwn(pages,key)&&(owner||!['staff','project','economy','promos','analytics'].includes(key))?key:'home'
  el('dashboard').dataset.view=view
  el('title').textContent=pages[view]
- const current=view==='withdrawals'?'payments':['project','economy','banners','promos'].includes(view)?'settings':view
+ if(owner&&(view==='home'||view==='analytics')){
+  const home=view==='home'
+  const link=node('a',home?'Аналитика':'',home?'stats-link':'profile-back')
+  link.href=home?'#analytics':'#home'
+  link.insertAdjacentHTML('afterbegin',icon(home?'chart':'right'))
+  if(!home)link.setAttribute('aria-label','Вернуться к обзору')
+  el('title')[home?'append':'prepend'](link)
+ }
+ const current=view==='analytics'?'home':view==='withdrawals'?'payments':['project','economy','banners','promos'].includes(view)?'settings':view
  const captions={home:'Обзор',users:'Игроки',payments:'Операции',gifts:'Предметы',support:'Чаты',staff:'Команда'}
  el('links').innerHTML=Object.keys(captions).filter(id=>owner||id!=='staff').map(id=>
   '<a href="#'+id+'" '+(current===id?'aria-current="page"':'')+'>'+icon(id)+'<span>'+pages[id]+'</span><small>'+captions[id]+'</small></a>').join('')
@@ -97,7 +107,7 @@ async function render(){
  const valid=()=>n===version
  el('ops').hidden=true
  el('ops').replaceChildren()
- if(['home','users','payments','gifts','withdrawals','promos'].includes(view)){
+ if(['home','users','payments','gifts','withdrawals','promos','analytics'].includes(view)){
   await rates()
   if(!valid())return
   if(numberIn(1)==='—')el('status').textContent='Курс временно недоступен. Выбери другую валюту.'
@@ -105,6 +115,10 @@ async function render(){
  await loadPlayers(client,view,valid,owner,actionForm)
  if(!valid())return
  try{
+  if(view==='analytics'&&owner){
+   const refresh=await analytics(client,el('ops'),valid)
+   if(valid())poll=setInterval(refresh,30000)
+  }
   if(view==='promos'&&owner)await promos(client,el('ops'),valid,actionForm)
   if(view==='economy'&&owner)await economy(client,el('ops'),valid)
   if(view==='payments')await payments(client,valid,undefined,owner?team:null)
