@@ -1,5 +1,5 @@
 import {pagination} from './pagination.js?v=1'
-import {details} from './payments.js?v=ui2'
+import {details} from './payments.js?v=ui3'
 import {balanceLabel,amountHTML,convert} from './money.js?v=2'
 
 const paths={
@@ -28,7 +28,59 @@ const isoDate=ms=>new Date(ms).toISOString().slice(0,10)
 const dayLabel=d=>d.slice(0,10).split('-').reverse().join('.')
 const presets=[[1,'Сегодня'],[7,'7 дней'],[30,'30 дней'],[90,'90 дней'],[0,'Всё время']]
 let period={days:30}
-export async function report(root,client,valid,player=null,overview=null){
+let profitExpanded=false
+async function showProfit(box,client,start,end,valid){
+ box.textContent='Считаем прибыль…'
+ try{
+  const {data:r,error}=await client.rpc('shadrop_owner_profit',{start_day:start,end_day:end})
+  if(!valid())return
+  if(error||!r)throw Error()
+  const money=n=>n==null?'—':amountHTML(n/3)
+  const metric=(key,name,n)=>`<span><span>${icon(key)}${name}</span><strong>${money(n)}</strong></span>`
+  const row=(name,n)=>`<div><dt>${name}</dt><dd>${money(n)}</dd></div>`
+  const a=r.rewards
+  const details=document.createElement('details')
+  details.open=profitExpanded
+  details.ontoggle=()=>{profitExpanded=details.open}
+  details.innerHTML=`
+   <summary>
+    ${metric('chart','Прибыль проекта',r.profit)}
+    ${metric('withdrawals','Выплачено',r.paid)}
+    ${metric('gifts','Выдано бонусов',r.bonuses)}
+    ${metric('payments','Комиссии',r.fees)}
+    ${icon('right')}
+   </summary>
+   <div class="profit-lines">
+    <section><h2>Расчёт прибыли</h2><dl>
+     ${row('Ставки',r.stakes)}
+     ${row('Выигрыши',r.prizes==null?null:-r.prizes)}
+     ${row('Бонусы',r.bonuses==null?null:-r.bonuses)}
+     ${row('За вывод подарков',r.fees+r.refunds)}
+     ${r.refunds?row('Возврат комиссий',-r.refunds):''}
+    </dl></section>
+    <section><h2>Бонусы</h2><dl>
+     ${row('Ежедневные и за уровни',(a.level_reward??0)+(a.level_up??0))}
+     ${row('Задания и промокоды',(a.task_reward??0)+(a.promo??0))}
+     ${row('Рейкбэк и кешбэк',(a.rakeback??0)+(a.cashback??0))}
+     ${row('За друзей',a.friends??0)}
+     ${row('Доход от стейкинга',(a.stake_income??0)+(a.stake_return??0))}
+    </dl></section>
+    <section><h2>Выплаты</h2><dl>
+     ${row('Деньги',r.money)}
+     ${row('Подарки · '+number(r.giftCount)+' шт.',r.gifts)}
+    </dl><p>Считаем по дате выдачи. Стоимость выигрышей уже вычли из ставок.</p></section>
+   </div>
+   <p>Расчёт по внутренним ценам. Сетевые комиссии и расходы проекта не учтены.${r.estimates&&r.prizes!=null?' Ранние призы из кейсов оценены по каталогу.':''}</p>`
+  if(r.profit>0)details.className='positive'
+  if(r.profit<0)details.className='negative'
+  box.replaceChildren(details)
+  if(r.profit==null)box.append('Не хватает данных для расчёта прибыли за этот период.')
+ }catch{
+  if(valid())box.textContent='Не удалось рассчитать прибыль. Выбери период ещё раз.'
+ }
+}
+
+export async function report(root,client,valid,player=null,overview=null,owner=false){
  root.classList.add('report')
  root.innerHTML=`
  <div class="period">
@@ -37,6 +89,7 @@ export async function report(root,client,valid,player=null,overview=null){
    <button class="clear-period" aria-label="Сбросить период" title="Сбросить период">${icon('reset')}</button>
   </div>
  </div>
+ ${owner?'<div class="profit" aria-label="Прибыль за период" hidden></div>':''}
  <div class="work-card stats">
   <div class="kpis"></div>
   <div class="activity">
@@ -51,7 +104,7 @@ export async function report(root,client,valid,player=null,overview=null){
  const find=s=>root.querySelector(s)
  const [from,to]=root.querySelectorAll('input')
  const buttons=root.querySelectorAll('[data-days]'),status=find('.period-info'),csv=find('.csv')
- const kpis=find('.kpis'),chart=find('.diagram')
+ const kpis=find('.kpis'),chart=find('.diagram'),profit=find('.profit')
  let seq=0
  function metric(key,title,value,href){
   const cell=document.createElement(href?'a':'div')
@@ -69,11 +122,16 @@ export async function report(root,client,valid,player=null,overview=null){
   for(const button of buttons)button.setAttribute('aria-pressed',String(+button.dataset.days===p.days))
   csv.disabled=true
   chart.replaceChildren();kpis.replaceChildren()
+  if(profit)profit.hidden=true
   if(!end||end>today||start>end||start&&start<'2000-01-01'){
    status.textContent='Проверь даты начала и конца периода'
    return
   }
   period=p
+  if(profit){
+   profit.hidden=false
+   showProfit(profit,client,start,end,()=>valid()&&id===seq)
+  }
   status.textContent='Загрузка…'
   const {data,error}=await client.rpc('shadrop_admin_flows',{start_day:start,end_day:end,player_id:player})
   if(!valid()||id!==seq)return
@@ -85,7 +143,7 @@ export async function report(root,client,valid,player=null,overview=null){
   status.textContent=label+' · Операций '+number(count)
   if(overview)metric('users','Всего игроков',number(overview.users),'#users')
   metric('deposits','Пополнения',amountHTML(sum('incoming')/3),overview?'#payments':null)
-  metric('withdrawals','Выводы',amountHTML(sum('outgoing')/3),overview?'#payments':null)
+  metric('withdrawals',owner?'Выводы по дате заявки':'Выводы',amountHTML(sum('outgoing')/3),overview?'#payments':null)
   if(overview)metric('balance','Баланс игроков',amountHTML(overview.balance/3),'#users')
   else metric('payments','Разница',amountHTML((sum('incoming')-sum('outgoing'))/3))
   const currency=document.getElementById('unit').value
@@ -220,7 +278,7 @@ async function queue(client,box,valid,all){
  if(filter)filter.onchange=()=>load(0)
  await load(0)
 }
-export async function overview(client,valid,all){
+export async function overview(client,valid,all,owner=false){
  const root=document.getElementById('ops')
  root.hidden=false
  const box=document.createElement('div')
@@ -239,6 +297,6 @@ export async function overview(client,valid,all){
   </div>
   <div class="home-report"></div>`
  root.append(box)
- report(root.querySelector('.home-report'),client,valid,null,data)
+ report(root.querySelector('.home-report'),client,valid,null,data,owner)
  await queue(client,box,valid,false)
 }

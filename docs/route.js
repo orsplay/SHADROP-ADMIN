@@ -1,9 +1,9 @@
 import {confirmAction} from './dialogs.js?v=1'
 import {economy,balances} from './economy.js?v=ui2'
-import {payments,dropdown,repricePayments} from './payments.js?v=ui2'
-import {overview,icon} from './overview.js?v=ui2'
+import {payments,dropdown,repricePayments} from './payments.js?v=ui3'
+import {overview,icon} from './overview.js?v=ui3'
 import {rates,numberIn,symbols,label as currencyLabel} from './money.js?v=2'
-import {loadPlayers,portrait} from './players.js?v=ui2'
+import {loadPlayers,portrait} from './players.js?v=ui3'
 import {createClient} from './supabase.js?v=2.120.1'
 import {key,url} from './project.js?v=49968e0-1'
 const client=createClient(url,key,{auth:{persistSession:true,storageKey:"shadrop-admin-auth-v1",autoRefreshToken:true,detectSessionInUrl:false}})
@@ -114,7 +114,7 @@ async function render(){
   }
   if(view==='settings')await settings(owner,valid)
   if(view==='home'||view==='withdrawals'){
-   await overview(client,valid,view==='withdrawals')
+   await overview(client,valid,view==='withdrawals',owner)
    if(valid()&&view==='home'&&owner)balances(client,el('ops'),valid,team,expanded)
    if(valid())for(const select of el('ops').querySelectorAll('.work-heading select'))dropdown(select)
   }

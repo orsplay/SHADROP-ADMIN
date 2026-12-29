@@ -543,6 +543,48 @@ html,body,body:has(#login:not([hidden])),#dashboard {background:var(--base);colo
 }
 
 /* График и даты */
+/* Прибыль за выбранный период */
+.profit {min-width:0;background:var(--surface);border-radius:var(--radius);color:var(--dim);font:500 13px/1.5 Onest}
+.profit:not(:has(details)) {padding:15px 20px}
+.profit details {border:0;margin:0;padding:0 20px 16px}
+.profit details:not([open]) {padding-bottom:0}
+.profit summary {
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:relative;
+ list-style:none;gap:14px;padding:17px 26px 17px 0;color:var(--dim)
+}
+.profit summary::-webkit-details-marker {display:none}
+.profit summary>span>span {display:flex;align-items:center;gap:7px;font-weight:550}
+.profit summary>svg {position:absolute;right:0;top:calc(50% - 8px);transform:rotate(90deg)}
+.profit [open] summary>svg {transform:rotate(-90deg)}
+.profit summary:hover>svg {color:var(--gold)}
+.profit strong {display:block;padding:0;overflow-wrap:anywhere;margin-top:6px;color:var(--text);font:700 clamp(19px,1.8vw,25px)/1.25 Onest;letter-spacing:-.03em}
+.profit .positive summary>span:first-child strong {color:var(--mint)}
+.profit .negative summary>span:first-child strong {color:#ff8589}
+.profit img {width:.9em;height:.9em;vertical-align:-.04em}
+.profit-lines {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4%;padding:16px 0;border-top:1px solid var(--edge)}
+#dashboard .profit h2 {font:650 15px/1.4 Onest;color:var(--text);margin:0 0 10px}
+.profit section {display:block;margin:0}
+.profit dl,.profit p {margin:0}
+.profit dl>div {display:flex;align-items:baseline;gap:10px;justify-content:space-between;margin-top:6px}
+.profit dd {font-weight:600;color:var(--text);margin:0;min-width:0;overflow-wrap:anywhere;text-align:right;font-variant-numeric:tabular-nums}
+.profit section p {margin-top:12px}
+@media(max-width:900px){
+ .profit summary {grid-template-columns:repeat(2,minmax(0,1fr));padding-right:0}
+ .profit summary>svg {top:18px}
+ .profit-lines {grid-template-columns:1fr 1fr;gap:16px 24px}
+ .profit section:last-child {grid-column:1/-1}
+}
+@media(max-width:620px){
+ .profit details {padding:0 14px 14px}
+ .profit summary {padding:14px 0}
+ .profit summary>span>span {font-size:12px;gap:5px}
+ .profit summary>span svg {display:none}
+ .profit summary>svg {top:14px}
+ .profit summary>span:nth-child(2)>span {padding-right:18px}
+ .profit strong {font-size:clamp(16px,4.7vw,20px)}
+ .profit-lines {grid-template-columns:1fr}
+}
+
 .report {display:grid;gap:12px;min-width:0}
 .period,.period .presets,.period .calendar,.period b,#dashboard .period button,#dashboard .report .csv {
   display:flex;align-items:center;gap:8px;
