@@ -1,3 +1,4 @@
+import {receivePost} from "./broadcast.ts"
 import {dispatch} from "./notices.ts"
 import {createClient} from "npm:@supabase/supabase-js@2.120.1"
 
@@ -73,6 +74,10 @@ Deno.serve(async req=>{
     if(!await login({op:"confirm",k:match[1],who}))
       return Response.json({method:"answerCallbackQuery",callback_query_id:cb.id,text:"Запрос уже обработан или истёк.",show_alert:true})
     return edit("✅ Вход подтверждён\n\nВернитесь во вкладку shadrop.com. Вход выполнится автоматически.\n\nЕсли входили не вы, выйдите на сайте везде.",[[{text:"Выйти на сайте везде",callback_data:"logout"}]])
+  }
+  if(msg.from?.id===who){
+    const response=await receivePost(db,who,msg)
+    if(response)return response
   }
   const command=/^\/start(?:@shadrop_bot)?(?:\s+(.*))?$/i.exec(msg.text??"")
   if(!command)return ok()

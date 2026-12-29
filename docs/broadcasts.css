@@ -1,0 +1,50 @@
+.bc {display:grid;grid-template-columns:1.08fr 1fr;gap:16px;align-items:start}
+.bc>div {min-width:0}
+.bc .bc-editor,.bc-compose,.bc-import,.bc-controls,.bc label {display:grid;gap:12px}
+.bc label {gap:7px;min-width:0;text-transform:none;letter-spacing:0;font:550 14px Onest;color:var(--text)}
+.bc .bc-controls,.bc-tabs {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bc .bc-controls {grid-template-columns:1.6fr 1fr}
+#dashboard .bc :is(input,textarea,select,button),dialog.bc-confirm button {
+  min-width:0;max-width:100%;margin:0;border-radius:9px;font:550 14px Onest;text-transform:none;letter-spacing:0
+}
+#dashboard .bc :is(input,textarea,select) {width:100%;background:var(--raised);border:0;padding:11px;color:white}
+#dashboard .bc textarea {resize:vertical;min-height:110px;line-height:1.5}
+#dashboard .bc button,.bc-import a,dialog.bc-confirm button {
+  color:var(--text);background:var(--raised);padding:11px 12px;text-align:center;cursor:pointer
+}
+#dashboard .bc button[aria-pressed=true],#dashboard .bc button.bc-review,dialog.bc-confirm button.primary {
+  background:var(--gold);color:#171409;font-weight:700
+}
+#dashboard .bc button:disabled,dialog.bc-confirm button:disabled {opacity:.48;cursor:default}
+.bc .bc-upload {position:relative;display:flex;align-items:center;justify-content:center;gap:9px;padding:17px;border-radius:10px;border:1px dashed #484e58}
+.bc .bc-upload:focus-within,.bc .bc-upload:hover {border-color:var(--gold)}
+.bc .bc-upload input {opacity:0;position:absolute;inset:0;height:100%;cursor:pointer}
+.bc .bc-upload svg {color:var(--gold)}
+.bc .bc-size {text-align:right;margin-top:-8px}
+.bc :is(small,.bc-list,.bc-total,.bc-import p),dialog.bc-confirm p {color:var(--dim);font:500 13px/1.45 Onest;margin:0}
+.bc .bc-total {margin-left:auto}
+.bc .bc-status {color:var(--gold);font:500 13px Onest}
+.bc .bc-status:empty {display:none}
+.bc-import a {background:#194164;color:#c5e7ff;font:600 14px Onest;border-radius:9px;text-decoration:none}
+.bc-chat {color:white;text-align:left;width:min(100%,390px);margin:18px auto;font:500 15px/1.42 Onest;overflow-wrap:anywhere}
+.bc-post {background:#192837;border-radius:16px 16px 6px 6px;overflow:hidden}
+.bc-post img {display:block;width:100%;max-height:430px;object-fit:contain;background:#101923}
+.bc-type {padding:26px 12px;text-align:center;color:#8dccff;background:#183754}
+.bc-copy {white-space:pre-wrap;padding:13px 15px;max-height:300px;overflow:auto}
+.bc-action {text-align:center;margin-top:3px;border-radius:6px 6px 14px 14px;padding:10px 24px;font-weight:650;background:#293b4b}
+.bc-action[data-color=success] {background:#265337}
+.bc-action[data-color=danger] {background:#80313b}
+.bc-action[data-color=primary] {background:#17598a}
+.bc-hint {display:block;text-align:center}
+.bc-log {grid-column:1/-1}
+#dashboard .bc-log button {margin-left:auto;display:flex;padding:7px}
+.bc-list>div {display:grid;gap:6px;padding:12px 0;border-top:1px solid var(--edge)}
+.bc-list b {font:600 14px Onest;color:white;overflow-wrap:anywhere}
+dialog.bc-confirm {width:min(450px,94vw);max-height:90dvh;overflow:auto;padding:20px;background:var(--surface);border:1px solid var(--edge);border-radius:16px}
+dialog.bc-confirm>div:last-child {display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+@media(max-width:800px){
+ .bc {grid-template-columns:minmax(0,1fr);gap:12px}
+ #dashboard .bc .work-card {padding:14px}
+ #dashboard .bc button {font-size:13px;padding:11px 6px}
+ .bc .work-heading {flex-wrap:wrap}
+}

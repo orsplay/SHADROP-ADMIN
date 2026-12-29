@@ -1,6 +1,7 @@
+import {broadcastLoader} from "./broadcast.ts"
 import type {SupabaseClient} from "npm:@supabase/supabase-js@2.120.1"
 
-type Notice={id:number,player:number,kind:string,amount?:number,nano?:number,gift?:string,
+type Notice={id:number,player:number,kind:string,broadcast?:string,amount?:number,nano?:number,gift?:string,
   wid?:number,address?:string,status?:string,units?:number,skip?:boolean}
 const escape=(s:string)=>s.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")
 const gram=(nano:number)=>new Intl.NumberFormat("ru-RU",{maximumFractionDigits:9}).format(nano/1e9)+" GRAM"
@@ -41,15 +42,20 @@ export async function dispatch(req:Request,db:SupabaseClient){
   if(typeof token!=="string"||!/^[a-f0-9-]{36}$/.test(token))return new Response(null,{status:400})
   const {data,error}=await db.rpc("shadrop_notices",{token})
   if(error)return new Response(null,{status:503})
+  const load=broadcastLoader(db)
   const players=new Set<number>()
   const report=await Promise.all((data as Notice[]).map(async n=>{
-    const id=n.id,body=message(n)
-    if(n.skip||!body)return {id,status:"skipped"}
+    const id=n.id
+    if(n.skip)return {id,status:"skipped"}
     if(players.has(n.player))return {id,status:"retry",delay:10}
     players.add(n.player)
     try{
-      const response=await fetch("https://api.telegram.org/bot"+key+"/sendMessage",{
-        method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(8000)
+      const notice=n.kind==="broadcast"?null:message(n)
+      const request=n.broadcast?await load(n.broadcast,n.player):notice?{method:"sendMessage",body:JSON.stringify(notice)}:null
+      if(!request)return n.broadcast?{id,status:"retry",delay:30}:{id,status:"skipped"}
+      const response=await fetch("https://api.telegram.org/bot"+key+"/"+request.method,{
+        method:"POST",headers:typeof request.body==="string"?{"content-type":"application/json"}:undefined,
+        body:request.body,signal:AbortSignal.timeout(8000)
       })
       const r=await response.json()
       if(r.ok)return {id,status:"sent"}
