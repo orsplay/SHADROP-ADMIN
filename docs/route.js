@@ -1,7 +1,8 @@
-import {economy,balances} from './economy.js?v=2'
-import {payments,dropdown} from './payments.js?v=giftfee1'
-import {overview,icon} from './overview.js?v=giftfee1'
-import {loadPlayers,portrait,balanceLabel} from './players.js?v=giftfee1'
+import {economy,balances} from './economy.js?v=fx1'
+import {payments,dropdown,repricePayments} from './payments.js?v=fx1'
+import {overview,icon} from './overview.js?v=fx1'
+import {rates,numberIn,symbols,label as currencyLabel} from './money.js?v=1'
+import {loadPlayers,portrait} from './players.js?v=fx1'
 import {createClient} from './supabase.js?v=2.120.1'
 import {key,url} from './project.js?v=49968e0-1'
 const client=createClient(url,key,{auth:{persistSession:true,storageKey:"shadrop-admin-auth-v1",autoRefreshToken:true,detectSessionInUrl:false}})
@@ -67,6 +68,7 @@ async function render(){
  if(!member)return
  clearInterval(poll)
  const n=++version
+ const expanded=el('ops').querySelector('.funds details')?.open
  const owner=member.role==='owner'
  const key=location.hash.slice(1).split('/')[0]
  const view=Object.hasOwn(pages,key)&&(owner||!['staff','project','economy'].includes(key))?key:'home'
@@ -87,6 +89,11 @@ async function render(){
  const valid=()=>n===version
  el('ops').hidden=true
  el('ops').replaceChildren()
+ if(['home','users','payments','gifts','withdrawals'].includes(view)){
+  await rates()
+  if(!valid())return
+  if(numberIn(1)==='—')el('status').textContent='Курс временно недоступен. Выбери другую валюту.'
+ }
  await loadPlayers(client,view,valid,owner,actionForm)
  if(!valid())return
  try{
@@ -94,10 +101,14 @@ async function render(){
   if(view==='payments')await payments(client,valid,undefined,owner?team:null)
   if(view==='support')await inbox(valid)
   if(view==='project'&&owner)await project(client,el('ops'),valid,dropdown)
+  if(valid()&&['project','economy'].includes(view)){
+   await rates()
+   if(valid())showEquivalents()
+  }
   if(view==='settings')await settings(owner,valid)
   if(view==='home'||view==='withdrawals'){
    await overview(client,valid,view==='withdrawals')
-   if(valid()&&view==='home'&&owner)balances(client,el('ops'),valid,team)
+   if(valid()&&view==='home'&&owner)balances(client,el('ops'),valid,team,expanded)
    if(valid())for(const select of el('ops').querySelectorAll('select'))dropdown(select)
   }
  }catch{if(valid())el('status').textContent='Ошибка подключения. Повторите позже.'}
@@ -180,7 +191,15 @@ const savedUnit=localStorage.getItem('sd.admin.unit')
 el('unit').value=['RUB','GRAM','XTR','USD'].includes(savedUnit)?savedUnit:'XTR'
 el('unit').onchange=()=>{
  localStorage.setItem('sd.admin.unit',el('unit').value)
- if(member)render()
+ if(member&&['project','economy'].includes(el('dashboard').dataset.view)){
+  showEquivalents()
+  return
+ }
+ if(member&&el('dashboard').dataset.view==='payments'){
+  repricePayments(el('ops'))
+  return
+ }
+ if(member&&!['settings','project','economy','support','staff'].includes(el('dashboard').dataset.view))render()
 }
 setInterval(()=>{
  if(!document.hidden)check()
@@ -556,28 +575,49 @@ function navIcon(id){
  }
  return '<svg class="work-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" stroke="none" d="'+paths[id]+'"/></svg>'
 }
+function showEquivalents(){
+ for(const input of el('ops').querySelectorAll('input[data-source-unit],.limits input[name^=gram_]')){
+  const unit=input.dataset.sourceUnit||'GRAM'
+  const container=input.closest('label')
+  let info=container.querySelector('.fx-hint')
+  if(!info){info=node('small',null,'fx-hint');container.append(info)}
+  const value=currencyLabel(input.valueAsNumber,unit)
+  info.textContent=unit===el('unit').value||!input.value?'':value==='—'?'Курс недоступен':'≈ '+value
+ }
+}
+el('ops').addEventListener('input',e=>{
+ if(e.target.matches('input[data-source-unit],.limits input[name^=gram_]'))showEquivalents()
+})
+el('ops').addEventListener('reset',()=>queueMicrotask(showEquivalents))
 function currencySheet(select){
  const trigger=makeButton('',open),sheet=node('dialog'),options=node('div',null,'wc-options')
  sheet.id='currency-sheet';sheet.setAttribute('aria-label','Выбор валюты')
  const names={XTR:'Звезды',RUB:'Рубли',GRAM:'GRAM',USD:'Доллары'}
- const paths={XTR:'star.png',RUB:'rub.svg',GRAM:'gramm.png',USD:'usd.svg'}
+
  function picture(key){
   const img=node('img')
-  img.src='./'+paths[key];img.alt=''
+  img.src='./'+symbols[key];img.alt=''
   return img
  }
  function paint(){
   trigger.replaceChildren(select.selectedOptions[0].textContent,picture(select.value))
   for(const b of options.children)b.setAttribute('aria-pressed',String(b.value===select.value))
  }
- function open(){document.body.append(sheet);sheet.showModal();options.querySelector('[aria-pressed=true]').focus()}
+ async function open(){
+  document.body.append(sheet)
+  sheet.showModal()
+  options.querySelector('[aria-pressed=true]').focus()
+  for(const b of options.children)b.querySelector('b').textContent=numberIn(1,'USD',b.value)
+  await rates()
+  for(const b of options.children)b.querySelector('b').textContent=numberIn(1,'USD',b.value)
+ }
  select.hidden=true
  const wrapper=node('div',null,'choice')
  select.before(wrapper);wrapper.append(select,trigger)
  trigger.className='choose';trigger.setAttribute('aria-label','Валюта')
  const close=makeButton('',()=>sheet.close())
  close.className='sheet-close';close.setAttribute('aria-label','Закрыть')
- sheet.append(close,node('h2','Выбор валюты'),node('p','За 1 USDT'),options)
+ sheet.append(close,node('h2','Выбор валюты'),node('p','За 1 USD'),options)
  for(const key of Object.keys(names)){
   const b=makeButton('',()=>{
    sheet.close()
@@ -585,7 +625,7 @@ function currencySheet(select){
   })
   b.value=key
   const i=node('i');i.append(picture(key))
-  b.append(i,node('span',names[key]),node('b',balanceLabel(200,key).split(' ')[0]),node('em'))
+  b.append(i,node('span',names[key]),node('b',numberIn(1,'USD',key)),node('em'))
   options.append(b)
  }
  sheet.onclick=e=>{if(e.target===sheet&&e.clientY<sheet.getBoundingClientRect().top)sheet.close()}

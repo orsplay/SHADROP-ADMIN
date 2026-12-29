@@ -1,9 +1,9 @@
-import {portrait,balanceLabel} from './players.js?v=giftfee1'
-import {icon} from './overview.js?v=giftfee1'
+import {balanceLabel,symbols,numberIn,label as amountLabel,rates} from './money.js?v=1'
+import {portrait} from './players.js?v=fx1'
+import {icon} from './overview.js?v=fx1'
 
 const kinds={gift_in:'Внос подарка',gift_out:'Вывод подарка',nft_in:'Внос NFT',nft_out:'Вывод NFT',admin_credit:'Начисление',deposit:'Пополнение',sale:'Продажа подарка',win:'Выигрыш',stake:'Ставка',level_reward:'Награда уровня',withdrawal:'Вывод',withdraw:'Вывод',gift:'Выдача подарка',gift_win:'Выигрыш NFT',gift_stake:'Ставка подарком',gram_in:'Ввод GRAM',gram_out:'Вывод GRAM',stars_out:'Вывод звёзд',stars_in:'Ввод звёзд'}
 const states={paid:'Выполнено',pending:'Ожидает',processing:'В работе',rejected:'Отклонено',cancelled:'Отменено'}
-const symbols={XTR:'star.png',RUB:'rub.svg',GRAM:'gramm.png',USD:'usd.svg'}
 const date=v=>new Date(v).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})
 function el(tag,cls,text){
  const n=document.createElement(tag)
@@ -18,9 +18,10 @@ function image(src){
 }
 function money(n){
  const unit=document.getElementById('unit').value
- const b=el('span','cash',balanceLabel(n).split(' ').slice(0,-1).join(' '))
+ const b=el('span','cash',numberIn(n/3))
+ b.dataset.thirds=n
  const img=image('./'+symbols[unit]);img.alt=unit
- b.append(img)
+ if(b.textContent!=='—')b.append(img)
  return b
 }
 export function dropdown(select){
@@ -139,7 +140,7 @@ async function payoutPanel(dialog,t,client,refresh){
   if(decision!=='show')refresh()
   if(!dialog.open)return
   if(error){panel.replaceChildren(el('small','','Обнови список и проверь статус заявки.'));return}
-  panel.replaceChildren(el('strong','',p.nano/1e9+' GRAM · '+states[p.status]))
+  panel.replaceChildren(el('strong','',p.nano/1e9+' GRAM'+(document.getElementById('unit').value==='GRAM'?'':' (≈ '+amountLabel(p.nano/1e9,'GRAM')+')')+' · '+states[p.status]))
   const field=(title,value)=>panel.append(el('small','',title),el('code','',value))
   field('Получатель',p.address)
   function button(label,op){
@@ -197,10 +198,10 @@ export function details(t,team,client,refresh){
   d.append(note)
   team({action:'stars_report',order:t.hash.slice(6)}).then(data=>{
    note.remove()
-   for(const [label,value] of [['Списано в Telegram',data.stars+' ★'],['ID платежа Telegram',data.charge],['Оплата',date(data.paid)],['Возврат',data.review?'Требуется проверка':data.refunded&&date(data.refunded)]]){
+   for(const [title,value] of [['Списано в Telegram',data.stars+' ★'+(document.getElementById('unit').value==='XTR'?'':' (≈ '+amountLabel(data.stars)+')')],['ID платежа Telegram',data.charge],['Оплата',date(data.paid)],['Возврат',data.review?'Требуется проверка':data.refunded&&date(data.refunded)]]){
     if(!value)continue
     const line=el('div')
-    line.append(el('small','',label),el('span','tx-value',value))
+    line.append(el('small','',title),el('span','tx-value',value))
     d.append(line)
    }
   }).catch(()=>{note.textContent='Детали Telegram недоступны'})
@@ -224,15 +225,14 @@ function assetSummary(client,team,root,valid){
  let selected='XTR',report,stars
  const format=(n,unit)=>{
   if(n==null)return '—'
-  const digits=unit==='USD'?2:unit==='GRAM'?9:0
-  return n.toLocaleString('ru-RU',{minimumFractionDigits:unit==='USD'?2:0,maximumFractionDigits:digits})+({XTR:' ★',USD:' $',GRAM:'',NFT:' шт.'}[unit])
+  return unit==='NFT'?n.toLocaleString('ru-RU')+' шт.':amountLabel(n,unit)
  }
- for(const [unit,name] of Object.entries({XTR:'Stars',GRAM:'GRAM',USD:'USD',NFT:'NFT'})){
+ for(const [unit,name] of Object.entries({XTR:'Stars',GRAM:'GRAM',NFT:'NFT'})){
   const btn=el('button')
   if(unit==='NFT')btn.innerHTML=icon('gifts')
   else btn.append(image('./'+symbols[unit]))
   btn.append(name)
-  btn.onclick=()=>{selected=unit;paint()}
+  btn.onclick=async()=>{selected=unit;await rates();paint()}
   buttons.set(unit,btn)
   tabs.append(btn)
  }
@@ -258,23 +258,22 @@ function assetSummary(client,team,root,valid){
    metric('Оценка при зачислении',report?.nft.stars,'XTR')
    note.textContent='Все поступления NFT за время работы проекта. Оценка подарков зафиксирована при выдаче.'
   }else{
-   const usd=selected==='USD'
-   const scale=usd?(report?.rate?report.rate/1e6:null):1
-   const convert=n=>n==null||scale==null?null:n/1e9*scale
-   metric(usd?'Эквивалент кошелька':'Баланс кошелька',convert(report?.balance))
+   const convert=n=>n==null?null:n/1e9
+   metric('Баланс кошелька',convert(report?.balance))
    metric('Пополнено',convert(report?.incoming))
    metric('Выплачено',convert(report?.outgoing))
    metric('В заявках',convert(report?.pending))
-   note.textContent=usd?(scale?'Эквивалент операций GRAM по текущему курсу. 1 GRAM ≈ '+format(scale,'USD')+'.':'Свежий курс GRAM недоступен.'):'Пополнения и выплаты в GRAM за всё время. В заявках показана сумма в обработке.'
+   note.textContent='Операции кошелька GRAM за всё время. В заявках показана сумма в обработке.'
    if(report&&report.balance==null)note.textContent+=' Нет свежих данных о балансе кошелька.'
   }
+  if(selected==='XTR'&&numberIn(1)==='—'||selected==='GRAM'&&numberIn(1,'GRAM')==='—')note.textContent='Курс временно недоступен.'
   if(selected==='XTR'?!stars:!report)note.textContent=refresh.disabled?'Загрузка…':'Нет данных. Попробуй обновить сводку.'
  }
  refresh.onclick=async()=>{
   refresh.disabled=true
   refresh.textContent='Обновляю…'
   paint()
-  const [a,b]=await Promise.allSettled([team({action:'stars_report'}),client.rpc('shadrop_asset_summary')])
+  const [a,b]=await Promise.allSettled([team({action:'stars_report'}),client.rpc('shadrop_asset_summary'),rates()])
   if(!valid()||!box.isConnected)return
   stars=a.value
   report=b.value?.data
@@ -282,9 +281,14 @@ function assetSummary(client,team,root,valid){
   refresh.disabled=false
   paint()
  }
+ root.addEventListener('reprice',paint)
  root.addEventListener('toggle',()=>{if(root.open&&!refresh.disabled)refresh.onclick()})
 }
 
+export function repricePayments(root){
+ for(const b of root.querySelectorAll('.cash[data-thirds]'))b.replaceWith(money(Number(b.dataset.thirds)))
+ root.querySelector('.ledger-summary')?.dispatchEvent(new Event('reprice'))
+}
 export async function payments(client,valid,root=document.getElementById('ops'),team=null){
  root.hidden=false
  root.innerHTML=`<div class="tx ledger">

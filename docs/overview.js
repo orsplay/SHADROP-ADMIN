@@ -1,5 +1,5 @@
-import {details} from './payments.js?v=giftfee1'
-import {balanceLabel} from './players.js?v=giftfee1'
+import {details} from './payments.js?v=fx1'
+import {balanceLabel,amountHTML} from './money.js?v=1'
 
 const paths={
  users:'M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2 M12.5 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M16 3.5a4 4 0 0 1 0 7.5 M17 14a6 6 0 0 1 5 6',
@@ -35,10 +35,10 @@ function metrics(data){
   const diff=key==='balance'?today:delta
   const label=key==='users'?'+'+number(today)+' сегодня':base>0?(diff>0?'+':'')+(100*diff/base).toLocaleString('ru',{maximumFractionDigits:1})+'%':diff?balanceLabel(diff)+' сегодня':'Без изменений'
   const description=key==='users'?'Новые регистрации за сегодня, UTC':key==='balance'?'Изменение с начала дня, UTC':'Сегодня по сравнению со вчерашним днём, UTC'
-  const value=key==='users'?number(data.users):balanceLabel(data[key])
+  const value=key==='users'?number(data.users):amountHTML(data[key]/3)
   let sum=data[key]
   const line=amounts.slice().reverse().map(v=>{const current=sum;sum-=v;return current}).reverse()
-  return '<a class="kpi" title="'+description+'" href="#'+(key==='users'||key==='balance'?'users':'payments')+'"><h2>'+title+'</h2><strong>'+value.replace('★','<img src="./star.png" alt="★">')+'</strong><div><small class="'+(diff>0?'up':diff<0?'down':'')+'">'+label+'</small>'+spark(line)+'</div></a>'
+  return '<a class="kpi" title="'+description+'" href="#'+(key==='users'||key==='balance'?'users':'payments')+'"><h2>'+title+'</h2><strong>'+value+'</strong><div><small class="'+(diff>0?'up':diff<0?'down':'')+'">'+label+'</small>'+spark(line)+'</div></a>'
  }).join('')
 }
 function graph(box,days){

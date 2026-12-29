@@ -1,6 +1,6 @@
+import {amountHTML,rates,numberIn} from './money.js?v=1'
 const fmt=(n,d=2)=>n==null?'—':Number(n).toLocaleString('ru-RU',{maximumFractionDigits:d})
 const time=t=>new Date(t).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
-const unit=(n,u='star')=>fmt(n,u==='star'?2:4)+' <img src="./'+u+'.png" alt="'+(u==='star'?'звёзд':'GRAM')+'">'
 const ranks=['1–2','3–6','7–9','10–19','20–34','35–49','50–74','75–99','100+']
 const steps=['2–6','7–19','20–49','50–99','100+']
 const groups=[
@@ -15,7 +15,7 @@ const value=(c,[k,,,i])=>i==null?c[k]:c[k][i]
 const diff=(a,b)=>groups.flatMap(([title,,fields])=>fields.filter(f=>value(a,f)!==value(b,f)).map(f=>
  '<li><span>'+title+' · '+f[1]+'</span><b>'+fmt(value(a,f))+' → '+fmt(value(b,f))+' '+f[2]+'</b></li>')).join('')
 
-export function balances(client,root,valid,team){
+export function balances(client,root,valid,team,expanded){
  const panel=document.createElement('div')
  panel.className='work-card funds'
  panel.innerHTML=`<div class="funds-head"><h2>Балансы</h2><span role="status"></span><button type="button" aria-label="Обновить балансы"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 6v5h-5M20 11a8 8 0 1 0-2 7"/></svg></button></div>
@@ -24,24 +24,26 @@ export function balances(client,root,valid,team){
  const kpis=root.querySelector('.kpis')
  kpis.after(panel)
  const refresh=panel.querySelector('button'),status=panel.querySelector('[role=status]'),details=panel.querySelector('details')
+ details.open=!!expanded
  async function load(){
   refresh.disabled=true
   status.textContent='Обновляем…'
   try{
-   const [r,a,b]=await Promise.allSettled([client.rpc('shadrop_economy'),client.rpc('shadrop_asset_summary'),team({action:'stars_report'})])
+   const [r,a,b]=await Promise.allSettled([client.rpc('shadrop_economy'),client.rpc('shadrop_asset_summary'),team({action:'stars_report'}),rates()])
    if(!valid())return
    const data=r.value?.data,assets=a.value?.data,stars=b.value?.balance,gram=assets?.balance
    const total=data?(data.players.available+data.reserved+data.payouts)/3:null
-   const value=(label,n,u)=>'<div><span>'+label+'</span><b>'+unit(n,u)+'</b></div>'
-   panel.querySelector('.funds-values').innerHTML=value('Stars бота',stars)+value('Кошелёк GRAM',gram==null?null:gram/1e9,'gramm')+value('Всего у игроков',total)
+   const value=(label,n,u)=>'<div><span>'+label+'</span><b>'+amountHTML(n,u)+'</b></div>'
+   panel.querySelector('.funds-values').innerHTML=value('Stars бота',stars)+value('Кошелёк GRAM',gram==null?null:gram/1e9,'GRAM')+value('Всего у игроков',total)
    const missing=[stars==null?'Stars':'',gram==null?'GRAM':'',!data?'игроки':''].filter(Boolean)
+   if(numberIn(1)==='—'||numberIn(1,'GRAM')==='—')missing.push('курс')
    status.textContent=missing.length?'Нет данных · '+missing.join(', '):new Date(data.at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})
    details.hidden=!data
    if(!data)return
    kpis.classList.add('funds-kpis')
    panel.querySelector('.funds-breakdown').innerHTML=`
     <div><h3>Средства проекта</h3>
-     ${value('Заявки на вывод',assets?.pending==null?null:assets.pending/1e9,'gramm')}
+     ${value('Заявки на вывод',assets?.pending==null?null:assets.pending/1e9,'GRAM')}
      <p>Остатки до выплат. Часть Stars может быть временно недоступна к выводу.</p></div>
     <div><h3>Игроки · ${fmt(data.players.count)}</h3>
      ${value('На балансах',data.players.available/3)}
@@ -67,6 +69,7 @@ export async function economy(client,root,valid){
  let model,busy=false
  function settings(data){
   model=data
+  queueMicrotask(()=>form.querySelector("[data-source-unit]")?.dispatchEvent(new Event("input",{bubbles:true})))
   const active=(idx,fields)=>{
    if(idx>1||!data.active||fields.every(f=>value(data.active,f)===value(data.config,f)))return ''
    return '<p class="ec-current">'+(idx?'За прошлую неделю':'Сегодня')+' · '+fmt(value(data.active,fields[0]))+'% до '+fmt(value(data.active,fields[1]))+' ★</p>'
@@ -75,7 +78,7 @@ export async function economy(client,root,valid){
     <details><summary>${title}<b>${idx<4?fmt(value(data.config,fields[0]))+'%':fmt(Math.min(...data.config[fields[0][0]]))+'–'+fmt(Math.max(...data.config[fields[0][0]]))+' ★'}</b></summary>
     ${active(idx,fields)}<p>${note}</p><div class="ec-fields">${fields.map(f=>{
       const [k,label,u,i]=f,pct=u==='%'
-      return `<label>${label}<span><input type="number" name="${k}.${i??''}" step="${pct?0.1:1}" min="${pct?0.1:1}" max="${pct?100:i==null?1000000:10000}" value="${value(data.config,f)}" required>${u==='★'?'<img alt="звёзд" src="./star.png">':u}</span></label>`
+      return `<label>${label}<span><input type="number" ${pct?'':'data-source-unit="'+(u==='★'?'XTR':'RUB')+'"'} name="${k}.${i??''}" step="${pct?0.1:1}" min="${pct?0.1:1}" max="${pct?100:i==null?1000000:10000}" value="${value(data.config,f)}" required>${u==='★'?'<img alt="звёзд" src="./star.png">':u}</span></label>`
     }).join('')}</div></details>`).join('')+
     '<div class="ec-actions" hidden><button type="reset">Сбросить</button><button class="primary">Проверить изменения</button></div>'
   find('.ec-log').innerHTML=data.history.slice(0,-1).map((h,i)=>'<div><time>'+time(h.at)+'</time><ul>'+diff(data.history[i+1].config,h.config)+'</ul></div>').join('')||'<p>Здесь появятся последние пять изменений ставок и лимитов.</p>'

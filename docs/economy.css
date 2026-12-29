@@ -83,3 +83,4 @@
  .funds-values{gap:12px}
  .funds-breakdown{gap:8px}
 }
+.fx-hint:not(:empty){display:block;font:500 12px Onest;color:#a6b0c5;margin-top:5px}

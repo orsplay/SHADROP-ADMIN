@@ -1,4 +1,5 @@
-import {playerHistory} from './payments.js?v=giftfee1'
+import {balanceLabel} from './money.js?v=1'
+import {playerHistory} from './payments.js?v=fx1'
 const get=id=>document.getElementById(id)
 const stamp=time=>new Date(time).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})
 const usd=n=>(n/100).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+' $'
@@ -49,10 +50,6 @@ const sources={
  tickets:['shadrop_tickets','id,subject,status,updated_at','updated_at','Обращения'],
 }
 const openPlayer=id=>{location.hash='users/'+id}
-export function balanceLabel(thirds,unit=get('unit').value){
- const [divisor,symbol]={XTR:[3,'★'],RUB:[2,'₽'],GRAM:[300,'GRAM'],USD:[200,'$']}[unit]
- return (thirds/divisor).toLocaleString('ru-RU',{minimumFractionDigits:['USD','RUB'].includes(unit)?2:0,maximumFractionDigits:3})+' '+symbol
-}
 export function portrait(p){
  const avatar=node('span',p.first_name?.slice(0,1)||'?')
  avatar.className='avatar'
@@ -114,7 +111,7 @@ function fields(kind,items){
  const id=r=>button(r.telegram_id,()=>openPlayer(r.telegram_id))
  if(kind==='users')return [['Игрок','Баланс','Регистрация','Последний вход'],items.map(p=>[profileLink(p),balanceLabel(p.balance_thirds),stamp(p.created_at),stamp(p.last_login)]),'Пока нет игроков']
  if(kind==='audit')return [['Действие','Детали','Дата'],items.map(e=>[types[e.kind]||e.kind,e.detail,stamp(e.created_at)]),'Действий пока нет']
- if(kind==='gifts')return [['Telegram ID','Подарок','Цена ★','Получен'],items.map(g=>[id(g),giftLabel(g),g.price,stamp(g.acquired_at)]),'Инвентарь пуст']
+ if(kind==='gifts')return [['Telegram ID','Подарок','Цена','Получен'],items.map(g=>[id(g),giftLabel(g),balanceLabel(g.price*3),stamp(g.acquired_at)]),'Инвентарь пуст']
  return [['Telegram ID','Операция','Сумма','Дата'],items.map(t=>[id(t),types[t.type]||t.type,balanceLabel(t.amount*(t.currency==="USDT"?2:t.currency==="THIRD"?1:3)),stamp(t.created_at)]),'Пока нет транзакций']
 }
 export async function loadPlayers(client,view,valid,owner,actionForm){
@@ -225,7 +222,7 @@ export async function loadPlayers(client,view,valid,owner,actionForm){
       const {rows}=await result(client.from('shadrop_gift_catalog').select('code,name,price').order('price'))
       if(!valid())return
       const form=actionForm('Выдать подарок',person,'<label>В инвентарь SHADROP<select name="code" required></select></label><label>Комментарий<input name="reason" maxlength="240"></label>',data=>({action:'gift',player:selected,...data}))
-      for(const row of rows)form.elements.code.add(new Option(row.name+' · '+row.price+' ★',row.code))
+      for(const row of rows)form.elements.code.add(new Option(row.name+' · '+balanceLabel(row.price*3),row.code))
      }catch{error()}
     })
     const label=player.blocked?'Разблокировать':'Заблокировать'
