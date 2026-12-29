@@ -1,5 +1,5 @@
 import {balanceLabel} from './money.js?v=1'
-import {playerHistory} from './payments.js?v=fx1'
+import {playerHistory} from './payments.js?v=ui1'
 const get=id=>document.getElementById(id)
 const stamp=time=>new Date(time).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})
 const usd=n=>(n/100).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+' $'
@@ -129,16 +129,22 @@ export async function loadPlayers(client,view,valid,owner,actionForm){
   const personalList=uid&&(kind==='gifts'||kind==='tickets')
   const heading=node('h2',personalList?(kind==='gifts'?'Инвентарь игрока':'Заявки в поддержку'):label)
   if(personalList)container.classList.add('player-list')
+  if(kind==='audit')container.classList.add('audit')
   top.append(heading)
   container.append(top,box)
   let seq=0,search='',timer
-  if(kind==='users'&&view==='users'){
+  const directory=!uid&&(kind==='users'||kind==='gifts')
+  if(directory){
+   container.classList.add('directory')
    const input=node('input')
    input.type='search'
-   input.placeholder='Имя, @username или ID'
+   input.placeholder=kind==='users'?'Имя, @username или ID':'Telegram ID игрока'
+   if(kind==='gifts')input.inputMode='numeric'
+   input.setAttribute('aria-label',input.placeholder)
    input.maxLength=60
    input.oninput=()=>{
     clearTimeout(timer)
+    seq++
     search=input.value.trim().replace(/^@/,'')
     timer=setTimeout(()=>page(0).catch(error),240)
    }
@@ -150,20 +156,26 @@ export async function loadPlayers(client,view,valid,owner,actionForm){
    if(kind==='users')request=request.order('telegram_id')
    if(uid)request=request.eq('telegram_id',uid)
    if(search){
+    if(kind==='gifts'&&!/^\d{1,16}$/.test(search)){
+     heading.textContent='Найдено 0'
+     box.replaceChildren(node('p','Введите числовой Telegram ID'));return
+    }
     if(/^\d{1,16}$/.test(search))request=request.eq('telegram_id',search)
     else{
      const safe=search.replace(/[^\p{L}\p{N} _-]/gu,'').replaceAll('_','\\_')
-     if(!safe){box.replaceChildren(node('p','Ничего не найдено'));return}
+     if(!safe){heading.textContent='Найдено 0';box.replaceChildren(node('p','Ничего не найдено'));return}
      request=request.or('username.ilike.*'+safe+'*,first_name.ilike.*'+safe+'*')
     }
    }
    const {rows,total}=await result(request.range(index*limit,index*limit+limit-1))
    if(!valid()||ticket!==seq)return
    box.replaceChildren()
+   if(directory)heading.replaceChildren(search?'Найдено':'Всего',node('small',(total??rows.length).toLocaleString('ru')))
    if(personalList){
     heading.replaceChildren(kind==='gifts'?'Инвентарь игрока':'Заявки в поддержку',node('small',total??rows.length))
     playerList(box,kind,rows)
-   }else table(box,...fields(kind,rows))
+   }else if(search&&!rows.length)box.append(node('p','Ничего не найдено'))
+   else table(box,...fields(kind,rows))
    if(total>limit){
     const footer=node('footer')
     const prev=button('← Назад',()=>page(index-1).catch(error))

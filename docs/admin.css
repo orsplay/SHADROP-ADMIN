@@ -1,0 +1,406 @@
+/* SHADROP Work */
+:root {
+  --base:#0a0b0e;
+  --surface:#121418;
+  --raised:#1a1d23;
+  --edge:#25282f;
+  --dim:#9ca3b1;
+  --text:#f2f3f6;
+  --gold:#ffcd00;
+  --mint:#42d7a2;
+  --radius:12px;
+}
+html,body,body:has(#login:not([hidden])),#dashboard {background:var(--base);color:var(--text)}
+#dashboard {
+  width:calc(100% - 64px);
+  max-width:1280px;
+  margin:0 auto 48px;
+  font:500 14px/1.45 Onest,sans-serif;
+  font-variant-numeric:tabular-nums;
+}
+#dashboard nav {
+  top:0;gap:12px;flex-wrap:nowrap;padding:12px 0;min-height:64px;
+  background:var(--base);border-radius:0;border-bottom:1px solid var(--edge);
+}
+#dashboard nav::before {content:none}
+#dashboard nav .brand {width:auto;font-size:16px;align-items:center;display:flex;letter-spacing:-.05em}
+#dashboard nav .brand small {
+  color:var(--dim);font:600 12px Onest;letter-spacing:0;
+  margin-left:7px;padding:0 16px 0 0;border-right:1px solid var(--edge);
+}
+#dashboard #links {justify-content:start;gap:3px;flex:1;order:0;padding:0;overflow:visible}
+#dashboard #links a {
+  font:600 14px/1.2 Onest,sans-serif;letter-spacing:0;text-transform:none;
+  color:#c2c7d0;padding:9px 12px;gap:7px;border-radius:8px;
+}
+#dashboard #links a svg {width:16px;height:16px;color:inherit;stroke-width:1.75}
+#dashboard #links a:hover,#dashboard #my-picture:hover {color:white;background:var(--raised)}
+#dashboard #links a[aria-current=page] {background:var(--gold);color:#161406}
+#dashboard #my-picture {
+  display:flex;align-items:center;gap:8px;padding:4px 10px 4px 5px;
+  background:var(--surface);color:var(--text);border:1px solid var(--edge);
+  border-radius:8px;margin:0;font:600 13px Onest;
+}
+#dashboard #my-picture:after {content:"Профиль";width:auto;height:auto;margin:0;background:none}
+#dashboard #my-picture[aria-current] {border-color:var(--gold)}
+#dashboard #my-picture .avatar {width:25px;height:25px;font:700 13px Onest}
+#dashboard .avatar {color:#ebedf1;background:#292d35;font:650 14px Onest}
+#dashboard #content>header {margin:25px 0 20px}
+#dashboard #content>header>div {display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px;width:100%}
+#dashboard h1 {font:700 26px/1.22 Onest;letter-spacing:-.035em;margin:0}
+#dashboard #status {margin:0 0 0 auto;color:var(--dim);font:500 13px Onest}
+#dashboard #ops:not([hidden]) {gap:18px;margin:0}
+#dashboard :is(.card,.work-card,.split,.project-link,.eco details,.ec-log),#team,#entry {
+  background:var(--surface);border:1px solid var(--edge);border-radius:var(--radius);box-shadow:none;
+}
+#dashboard :is(.card,.work-card,.split,.eco) h2,#team summary,#entry h2,dialog h2 {
+  font:650 17px/1.3 Onest;letter-spacing:-.02em;color:var(--text);
+}
+#dashboard .choice .choose,#dashboard .tools .choose,#dashboard input:not([type=checkbox],[type=radio]),#dashboard select,#entry input {
+  background-color:var(--raised);border:1px solid #2c3038;color:var(--text);
+  border-radius:8px;font:500 13px Onest;min-height:35px;padding:8px 12px;
+}
+#dashboard .tools .choose {font-weight:600;gap:8px;text-transform:none;background:var(--surface)}
+#dashboard .tools .choose img {width:16px;height:16px}
+#dashboard .choices,dialog,.tx-detail,.ec-review {background:var(--surface);border-color:var(--edge);border-radius:12px}
+#dashboard :is(button,input,textarea),#entry button {border-radius:8px}
+#dashboard :is(a,button,summary,input,select,textarea):focus-visible {outline:2px solid var(--gold);outline-offset:2px}
+#dashboard :is(a,button,summary) {transition:background-color .14s,color .14s}
+
+/* Обзор */
+#dashboard .work-card {padding:18px 20px}
+#dashboard .work-row {gap:18px;grid-template-columns:minmax(0,2fr) minmax(312px,1fr);align-items:start}
+#dashboard .active {min-height:158px}
+#dashboard .active:only-child {grid-column:1/-1;min-height:auto;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+#dashboard .active:only-child a {flex:1;margin:0;padding:0;border:0;min-width:190px}
+#dashboard .active a {
+  background:none;border-radius:0;padding:12px 0 0;
+  color:#d5d9e1;gap:10px;font:550 14px Onest;margin:12px 0 0;
+  border-top:1px solid var(--edge);
+}
+#dashboard .active a svg {color:var(--dim)}
+#dashboard .active a:hover,#dashboard .active a:hover svg {color:var(--gold)}
+#dashboard .active a b {
+  font:650 13px Onest;color:var(--dim);background:var(--raised);
+  padding:3px 8px;min-width:26px;border-radius:6px;
+}
+#dashboard .active a b.pending {color:var(--gold);background:#ffcd001a}
+#dashboard .funds {min-height:158px;position:relative}
+.funds .funds-head {min-height:26px;gap:9px;flex-wrap:wrap}
+.funds .funds-head h2 {margin-right:88px}
+.funds .funds-head button {flex:none}
+.funds .funds-head button {width:26px;height:26px;background:var(--raised);color:#d5d9e1}
+.funds .funds-head button:hover {color:var(--gold)}
+.funds .funds-values {gap:18px;margin:24px 0 0}
+.funds .funds-values>div+div {border-color:var(--edge);padding-left:18px}
+.funds .funds-values span,.funds .funds-breakdown span,.funds .funds-head span {color:var(--dim);font-size:13px}
+.funds .funds-values b {
+  font:680 clamp(19px,1.9vw,26px)/1.2 Onest;letter-spacing:-.025em;
+  font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere;gap:6px;
+}
+.funds img,.kpi strong img {width:.86em;height:.86em;flex:none}
+.funds .funds-values>div:last-child b {color:var(--gold)}
+.funds details {border:0}
+.funds summary {position:absolute;top:18px;left:108px;color:var(--dim);font:550 12px Onest;padding:5px 0}
+.funds summary:hover {color:white}
+.funds .funds-breakdown {margin:18px 0 0;padding-top:16px;border-top:1px solid var(--edge);gap:18px}
+.funds .funds-breakdown h3 {font-size:14px}
+#dashboard .stats {display:grid;grid-template-columns:minmax(250px,28%) minmax(0,1fr);padding:0}
+#dashboard .kpis {display:flex;flex-direction:column;gap:0;border-right:1px solid var(--edge);padding:0 18px}
+#dashboard .kpi {
+  flex:1;align-content:center;align-items:center;gap:5px 10px;
+  grid-template-columns:minmax(0,1fr) auto;padding:13px 0;
+  background:transparent;border-radius:0;
+}
+#dashboard .kpi+.kpi {border-top:1px solid var(--edge)}
+#dashboard .kpi h2 {grid-column:1/-1;color:var(--dim);font:550 13px Onest;letter-spacing:0;gap:7px}
+#dashboard .kpi h2 svg {display:block;margin:0;color:inherit;width:15px;height:15px}
+#dashboard .kpi:hover h2 {color:var(--gold)}
+#dashboard .kpi strong {display:flex;align-items:center;gap:5px;font:650 21px/1.15 Onest;letter-spacing:-.02em}
+#dashboard .kpi small {max-width:100%;font-size:12px}
+#dashboard .kpi .up {color:var(--mint)}
+#dashboard .activity {padding:16px 20px 10px;display:flex;flex-direction:column;min-width:0}
+#dashboard .work-heading {margin:0 0 8px}
+#dashboard .keys {color:var(--dim);flex-wrap:wrap;gap:5px 14px;min-height:18px}
+#dashboard .keys span:before {width:7px;height:7px}
+#dashboard .keys .legend {margin-left:auto;color:var(--text);font-size:12px}
+#dashboard .keys .legend:before {content:none}
+#dashboard .plot {flex:1;min-height:124px;margin:12px 0 26px}
+#dashboard .plot button.day {box-shadow:none}
+#dashboard .plot button.day span {color:var(--dim)}
+
+/* Списки и операции */
+#dashboard :is(.requests,.directory,[data-pages=staff]) {padding:0;min-height:0;overflow:hidden}
+#dashboard .requests .work-heading,#dashboard #players .directory>section {
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:12px;padding:14px 18px;margin:0;
+}
+#dashboard .requests .work-heading h2 .work-icon {display:none}
+#dashboard .requests .work-heading a {color:var(--dim);font-size:13px;gap:3px}
+#dashboard .requests .work-heading a:hover {color:var(--gold)}
+#dashboard .requests th:last-child {text-align:right}
+#dashboard .requests .zero {padding:28px 8px;border-top:1px solid var(--edge)}
+#dashboard .requests .pager:empty {display:none}
+#dashboard :is(.requests .pager,.directory footer) {padding:12px 16px;margin:0}
+#dashboard #players .directory h2 {display:flex;align-items:center;gap:10px;margin:0}
+#dashboard #players .directory h2 {display:flex;align-items:center;gap:10px;margin:0;font:550 14px Onest;color:var(--dim)}
+#dashboard[data-view=gifts] .directory td:first-child button {
+  color:var(--text);background:none;padding:4px 0;font:600 13px Onest;
+}
+#dashboard[data-view=gifts] .directory td:first-child button:hover {color:var(--gold);text-decoration:underline}
+#players .directory h2 small {font:600 13px Onest;color:white;background:var(--raised);border-radius:5px;padding:3px 7px;margin:0}
+#dashboard #players .directory input {margin:0;width:min(100%,310px)}
+#dashboard .directory p {margin:0;padding:16px 18px;color:var(--dim)}
+#dashboard :is(.card,.requests) table {margin:0;width:100%;border-spacing:0;border-collapse:separate}
+#dashboard table :is(td,th),#dashboard .tx-row {font:500 13px/1.35 Onest;padding:10px 16px;border:0}
+#dashboard table :is(td,th),#dashboard #players .player-row td {border-radius:0}
+#dashboard table th,#dashboard .tx-head {
+  color:var(--dim);background:var(--raised);font-size:11px;font-weight:650;
+  letter-spacing:.045em;text-transform:uppercase;padding-block:11px;
+}
+#dashboard table td,#dashboard .tx-list .tx-row {border-top:1px solid #ffffff0f;color:#d9dde5}
+#dashboard table tbody tr:hover,#dashboard #players .player-row:is(:hover,:focus-within),#dashboard .tx-list .tx-row:hover {background:#191c22}
+#dashboard .requests td a,#dashboard #players button.player-link,#dashboard .tx-user {color:var(--text);font:650 14px Onest}
+#dashboard :is(.requests td a,.tx-user):hover,#dashboard #players .player-row:hover button.player-link {color:var(--gold)}
+#dashboard #players .player-link {padding-left:44px;min-height:34px}
+#dashboard #players .player-link small,#dashboard .tx-user small {font:450 12px Onest;color:var(--dim);margin-top:2px}
+#dashboard .player-link .avatar,#dashboard .tx-user .avatar {width:33px;height:33px}
+#dashboard .badge,#dashboard .tx-tag {border-radius:6px;padding:4px 8px;font:550 12px Onest}
+#dashboard .badge.paid,#dashboard .tx-tag.paid {color:var(--mint);background:#39cc9a16}
+#dashboard .ledger {gap:12px}
+#dashboard .ledger .tx-tabs {
+  background:var(--surface);border:1px solid var(--edge);border-radius:10px;
+  padding:4px;gap:3px;
+}
+#dashboard .ledger .tx-tabs button {font:600 13px Onest;min-height:32px;padding:7px 14px;border-radius:6px}
+#dashboard .ledger .tx-tabs button[aria-pressed=false] {color:#c3c9d4;background:transparent}
+#dashboard .ledger .tx-tabs button[aria-pressed=false]:hover {background:var(--raised)}
+#dashboard .ledger .ledger-search label,#dashboard .ledger :is(.ledger-toggle,.ledger-clear) {
+  height:38px;min-height:38px;border:1px solid var(--edge);border-radius:8px;
+  background:var(--surface);padding:0 12px;font:550 13px Onest;
+}
+#dashboard .ledger .ledger-search label:focus-within {border-color:var(--gold)}
+#dashboard .ledger .ledger-search input {background:none;border:0;padding:0;outline:0}
+#dashboard .ledger .ledger-summary {margin:0;border-color:var(--edge)}
+.ledger .ledger-summary summary {padding:9px 2px}
+.ledger .ledger-summary>div,.ledger .asset-summary .tx-counts {background:var(--surface);border-radius:10px}
+#dashboard .ledger .asset-tabs button {border-radius:7px}
+#dashboard .ledger .tx-counts strong {font:650 22px Onest}
+#dashboard .ledger .tx-id {min-height:28px}
+#dashboard .ledger .tx-method {font-size:12px}
+#dashboard .ledger .tx-row time {font-size:12px;color:#c1c6d0}
+@media(min-width:981px){
+  #dashboard .ledger .tx-table {background:var(--surface);border:1px solid var(--edge);border-radius:var(--radius)}
+}
+@media(max-width:980px){
+  #dashboard .ledger .tx-table {border-radius:0}
+  #dashboard .ledger .tx-row:not(.tx-head) {
+    background:var(--surface);border:1px solid var(--edge);border-radius:10px;
+    grid-template-columns:minmax(0,1fr) auto;gap:8px 4px;padding:12px 14px;
+  }
+  #dashboard .ledger .tx-user {min-width:0}
+  #dashboard .ledger .tx-id {min-height:0}
+}
+@container(max-width:790px){
+  #dashboard .ledger .tx-tabs button {padding:7px 3px;font-size:clamp(11px,3.8cqi,13px)}
+}
+
+/* Команда, профиль и служебные экраны */
+#dashboard #team {margin:14px 0 0;padding:14px 18px}
+#dashboard #team summary {font-size:14px;color:var(--gold)}
+#staff-form output {display:block}
+#stafflist .badge {margin-right:12px}
+#dashboard #stafflist button,#dashboard #ops .health button,#dashboard .avatar-editor button,#dashboard #logout {
+  background:var(--raised);border:1px solid #30333b;color:var(--text);
+  padding:8px 12px;font:600 13px Onest;
+}
+#dashboard #stafflist button {margin-left:6px}
+#dashboard #logout {color:#ff9090}
+#dashboard[data-view=settings] #ops:not([hidden]) {grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px}
+#dashboard .project-link {color:var(--text);font:600 15px Onest;padding:15px 18px}
+#dashboard .project-link:after {color:var(--gold);line-height:1}
+#dashboard .project-link:hover {background:var(--raised)}
+#dashboard #ops .health {padding:14px 18px;margin:0;grid-column:1/-1}
+#dashboard .health .on {color:var(--mint)}
+#dashboard .health span:before {box-shadow:none}
+#dashboard .account {
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;
+  align-items:center;padding:18px;margin:0 0 14px;
+}
+#dashboard .avatar-editor {gap:8px;display:grid;justify-items:center}
+#dashboard .avatar-editor output:empty {display:none}
+#dashboard .avatar-editor button {font-size:12px;padding:5px 8px}
+#dashboard .avatar-editor .avatar {width:48px;height:48px}
+#dashboard #profile {padding:0;display:block;margin:0;border:0}
+#dashboard #logout {width:auto;margin:0}
+#dashboard #profile #role {border:0;font:650 17px Onest;padding:0}
+#dashboard .account p {margin:4px 0;color:var(--dim);font-size:13px}
+#dashboard .account #email {font-size:15px;color:white;overflow-wrap:anywhere}
+#dashboard .shortcuts {display:flex;gap:20px;grid-column:1/-1;padding-top:14px;border-top:1px solid var(--edge)}
+#dashboard .shortcuts a {color:var(--gold);font:600 13px Onest;text-decoration:none}
+#dashboard .shortcuts a:hover {text-decoration:underline}
+#dashboard .eco .ec-log {padding:16px}
+#dashboard .eco details {padding:0 16px}
+#dashboard .eco summary {min-height:52px;font:600 14px Onest}
+#dashboard .eco summary b {font:650 15px Onest}
+#dashboard .eco h3 {font:650 15px Onest}
+#dashboard #players .facts>div {border-radius:8px;background:var(--raised);padding:12px}
+#dashboard #players .history-row {border-bottom:1px solid var(--edge);padding:12px 0}
+#dashboard #players .history-row:hover {background:var(--raised)}
+#dashboard #ops .split :is(.dialogs,.chatbar,.conversation,.chat-heading) {background:var(--surface)}
+#dashboard #ops .split .dialogs {border-right:1px solid var(--edge)}
+#dashboard #ops .split .thread {background:var(--base)}
+#dashboard #ops .split .ticket {border-radius:8px;background:none}
+#dashboard #ops .split .ticket:is([aria-current],:hover) {background:var(--raised)}
+#dashboard #ops .split .ticket[aria-current] {box-shadow:inset 3px 0 var(--gold)}
+#dashboard #ops .chat-heading h2 {font:650 18px Onest}
+#dashboard[data-view=support] #content>header {margin:14px 0}
+#entry {box-shadow:none}
+
+/* Компактная навигация */
+@media(min-width:821px) and (max-width:1260px){
+  #dashboard {width:calc(100% - 32px)}
+  #dashboard nav {gap:8px}
+  #dashboard nav .brand small,#dashboard #my-picture:after {display:none}
+  #dashboard #my-picture {padding:4px}
+  #dashboard #links a {font-size:13px;padding:9px 8px;gap:5px}
+}
+@media(min-width:821px) and (max-width:990px){
+  #dashboard #links a svg {display:none}
+  #dashboard #links a {padding:9px 6px;font-size:12px}
+}
+@media(max-width:1000px){
+  #dashboard .work-row {grid-template-columns:1fr}
+  #dashboard .active {order:-1}
+  #dashboard .work-row .active {
+    display:flex;align-items:center;gap:14px;min-height:auto;flex-wrap:wrap;
+  }
+  #dashboard .work-row .active a {flex:1;padding:0;border:0;margin:0;min-width:175px}
+}
+@media(max-width:820px){
+  #dashboard {width:calc(100% - 28px);margin-bottom:calc(88px + env(safe-area-inset-bottom))}
+  #dashboard nav {min-height:56px;padding:9px 0}
+  #dashboard .tools {margin-left:auto}
+  #dashboard input:not([type=checkbox],[type=radio]),#dashboard .ledger .ledger-search input {font-size:16px}
+  #dashboard input::placeholder {font-size:13px}
+  #dashboard #my-picture {padding:4px}
+  #dashboard #my-picture:after {display:none}
+  #dashboard #links {
+    padding:5px;width:calc(100% - 16px);border:1px solid #30323a;border-radius:14px;
+    background:var(--surface);gap:2px;bottom:max(8px,env(safe-area-inset-bottom));
+  }
+  #dashboard #links a {padding:7px 0;gap:4px;flex:1;min-width:0}
+  #dashboard #links a small {font:600 clamp(8px,2.4vw,11px) Onest;text-transform:none}
+  #dashboard #links a svg {width:18px;height:18px}
+  #dashboard #content>header {margin:18px 0 14px}
+  #dashboard h1 {font-size:23px}
+  #dashboard #status {font-size:12px}
+  #dashboard #ops:not([hidden]) {gap:12px}
+  #dashboard .work-row {gap:12px}
+  #dashboard .work-card:not(.stats,.requests) {padding:15px}
+  #dashboard .funds {min-height:auto}
+  #dashboard .funds .funds-values {margin:14px 0 0}
+  #dashboard .funds summary {top:15px;left:97px}
+  #dashboard .funds .funds-values>div+div {padding-left:0}
+  #dashboard .funds-values>div:last-child {margin:0;border-color:var(--edge)}
+  #dashboard .funds .funds-values b {font-size:18px}
+  #dashboard .stats {grid-template-columns:minmax(0,1fr)}
+  #dashboard .stats .kpis {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;border:0;padding:0 15px}
+  #dashboard .stats .funds-kpis {grid-template-columns:repeat(3,minmax(0,1fr))}
+  #dashboard .stats .kpi {display:flex;flex-direction:column;align-items:start;gap:4px;border:0}
+  #dashboard .stats .funds-kpis .kpi:last-child {display:none}
+  #dashboard .activity {border-top:1px solid var(--edge);padding:14px 15px 8px}
+  #dashboard .activity .legend {width:100%;margin:0;min-height:15px}
+  #dashboard .plot {margin-top:0}
+  #dashboard .work-card h2 {font-size:16px}
+  #dashboard .stats .kpi h2 {font:550 12px Onest}
+  #dashboard .stats .kpi strong {font-size:17px}
+  #dashboard .requests .work-heading,#dashboard #players .directory>section {padding:14px}
+  #dashboard table :is(th,td) {padding:10px 12px}
+  #dashboard[data-view=settings] #ops:not([hidden]) {grid-template-columns:1fr;gap:10px;margin-bottom:10px}
+  #dashboard #ops .split .dialogs {border:0}
+}
+@media(max-width:600px){
+  #dashboard .account {grid-template-columns:1fr auto;gap:12px;padding:14px}
+  #dashboard #avatar-slot {grid-row:2;grid-column:1/-1}
+  #dashboard .avatar-editor {display:flex}
+  #dashboard .avatar-editor .avatar {width:34px;height:34px}
+  #dashboard #logout {align-self:start;min-width:65px}
+  #dashboard .work-row .active {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  #dashboard .work-row .active h2 {grid-column:1/-1}
+  #dashboard .work-row .active a {min-width:0;gap:6px;padding:8px 9px;border-radius:7px;background:var(--raised);font-size:13px}
+  #dashboard .active a svg:last-child {display:none}
+  #dashboard .stats .funds-kpis {grid-template-columns:1fr}
+  #dashboard .stats .kpi {display:grid;grid-template-columns:1fr;gap:3px}
+  #dashboard .stats .funds-kpis .kpi {grid-template-columns:auto minmax(0,1fr);align-items:center;gap:2px 6px;padding-block:9px}
+  #dashboard .stats .funds-kpis .kpi+.kpi {border-top:1px solid var(--edge)}
+  #dashboard .stats .funds-kpis .kpi h2 {grid-column:1;gap:5px;font-size:13px}
+  #dashboard .stats .funds-kpis .kpi small {grid-area:2/1;font-size:11px}
+  #dashboard .stats .funds-kpis .kpi strong {grid-area:1/2/3/3;justify-self:end;text-align:right;font-size:17px}
+  #dashboard .funds .funds-values {gap:10px}
+  #dashboard #players .directory input {width:100%}
+  #dashboard #players .directory .player-link {overflow-wrap:anywhere;white-space:normal}
+  #dashboard #players .directory .player-link small {white-space:normal}
+  #dashboard .directory td {min-width:0}
+  #dashboard #players .player-link {padding-left:38px;min-width:0;max-width:100%}
+  #dashboard .requests .work-heading h2 {font-size:15px}
+  #dashboard .requests .work-heading a {font-size:12px}
+  #dashboard #content>header>div {gap:5px}
+  #dashboard .directory table,#dashboard .requests table {min-width:0}
+  #dashboard .requests table thead,#dashboard .directory table thead {display:none}
+  #dashboard :is(.directory,.requests) table :is(tbody,tr,td) {display:block}
+  #dashboard :is(.directory,.requests) table tr {
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);align-items:center;gap:5px 8px;
+    padding:12px 14px;border-top:1px solid var(--edge);
+  }
+  #dashboard :is(.directory,.requests) table td {padding:0;border:none;text-align:left;overflow-wrap:anywhere;white-space:normal}
+  #dashboard :is(.directory,.requests) table td:nth-child(2) {text-align:right;font-weight:650}
+  #dashboard :is(.directory,.requests) table td:nth-child(n+3) {color:var(--dim);font-size:12px}
+  #dashboard :is(.directory,.requests) table td:nth-child(4) {text-align:right}
+  #dashboard .requests table td:last-child {grid-area:1/2;text-align:right}
+  #dashboard .requests table td:nth-child(2) {grid-area:2/2}
+  #dashboard .requests table td:nth-child(4) {grid-area:3/1/4/3;text-align:left}
+  #dashboard[data-view=users] .directory td:nth-child(3):before {content:'Регистрация';display:block}
+  #dashboard[data-view=users] .directory td:nth-child(4):before {content:'Последний вход';display:block}
+  #dashboard[data-view=gifts] .directory td:nth-child(2) {grid-area:1/1;text-align:left}
+  #dashboard[data-view=gifts] .directory td:nth-child(3) {grid-area:1/2;text-align:right;color:white;font-size:14px}
+  #dashboard #players .audit table {min-width:0}
+  #dashboard #players .audit thead {display:none}
+  #dashboard #players .audit tbody {display:block}
+  #dashboard #players .audit tr {
+    display:grid;grid-template-columns:1fr;gap:4px;padding:12px 0;border-top:1px solid var(--edge);
+  }
+  #dashboard #players .audit td {
+    border:0;padding:0;white-space:normal;text-align:left;overflow-wrap:anywhere;
+  }
+  #dashboard #players .audit td:first-child {font-weight:650;color:white}
+  #dashboard #players .audit td:last-child {font-size:12px;color:var(--dim)}
+  #dashboard #players .identity-card .facts {grid-template-columns:1fr}
+  #dashboard #players .identity-card .facts>div {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:9px}
+  #dashboard #players .identity-card .facts strong {padding:0;font-size:14px}
+  #dashboard .funds .funds-head h2 {margin-right:80px}
+}
+@media(max-width:790px){
+  #dashboard [data-pages=staff] table {min-width:0}
+  #dashboard [data-pages=staff] thead {display:none}
+  #dashboard #stafflist {display:block}
+  #dashboard #stafflist tr {
+    display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+    padding:14px;gap:8px;
+  }
+  #dashboard #stafflist tr+tr {border-top:1px solid var(--edge)}
+  #dashboard #stafflist td {padding:0;min-width:0;white-space:normal;border:0;overflow-wrap:anywhere}
+  #dashboard #stafflist td:nth-child(2) {color:var(--dim);text-align:right}
+  #dashboard #stafflist td:last-child {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;grid-column:1/-1}
+  #dashboard #stafflist .badge {grid-column:1/-1;justify-self:start}
+  #dashboard #stafflist button {margin:0;padding:8px 3px;font-size:12px}
+}
+@media(max-width:420px){
+  #dashboard nav {gap:6px}
+  #dashboard nav .brand {font-size:14px}
+  #dashboard .tools .choose {font-size:12px;padding:8px;gap:6px}
+  #dashboard nav .brand small,#dashboard .active a svg {display:none}
+  #dashboard .work-row .active a {padding:7px;font-size:12px}
+  #dashboard .funds .funds-head span {font-size:11px}
+  #dashboard .funds .funds-head {gap:5px}
+}

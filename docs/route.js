@@ -1,8 +1,8 @@
-import {economy,balances} from './economy.js?v=fx1'
-import {payments,dropdown,repricePayments} from './payments.js?v=fx1'
-import {overview,icon} from './overview.js?v=fx1'
+import {economy,balances} from './economy.js?v=ui1'
+import {payments,dropdown,repricePayments} from './payments.js?v=ui1'
+import {overview,icon} from './overview.js?v=ui1'
 import {rates,numberIn,symbols,label as currencyLabel} from './money.js?v=1'
-import {loadPlayers,portrait} from './players.js?v=fx1'
+import {loadPlayers,portrait} from './players.js?v=ui1'
 import {createClient} from './supabase.js?v=2.120.1'
 import {key,url} from './project.js?v=49968e0-1'
 const client=createClient(url,key,{auth:{persistSession:true,storageKey:"shadrop-admin-auth-v1",autoRefreshToken:true,detectSessionInUrl:false}})
@@ -16,11 +16,11 @@ function reset(message=''){
  document.querySelectorAll('dialog').forEach(d=>d.remove())
  el('dashboard').hidden=true
  el('login').hidden=false
- for(const id of ['my-picture','ops','players','stafflist','links','who','identity','email','last','gallery','role'])el(id).replaceChildren()
+ for(const id of ['my-picture','ops','players','stafflist','avatar-slot','links','who','identity','email','last','gallery','role'])el(id).replaceChildren()
  el('team').open=false
- el('staff').reset()
+ el('staff-form').reset()
  el('login').reset()
- el('staff').querySelector('output').textContent=''
+ el('staff-form').querySelector('output').textContent=''
  el('login').querySelector('output').textContent=message
 }
 async function leave(message=''){
@@ -48,7 +48,7 @@ function staffRow(item){
  tr.insertCell().textContent=item.email
  tr.insertCell().textContent=item.role==='owner'?'Владелец':'Сотрудник'
  const cell=tr.insertCell()
- cell.textContent=item.active?'Активен':'Приостановлен'
+ cell.append(node('span',item.active?'Активен':'Приостановлен',item.active?'badge paid':'badge'))
  if(item.last)tr.cells[0].append(node('small','Вход · '+new Date(item.last).toLocaleString('ru')))
  if(item.role==='owner')return
  cell.append(makeButton('Сменить пароль',()=>actionForm('Сменить пароль',item.email,
@@ -74,16 +74,21 @@ async function render(){
  const view=Object.hasOwn(pages,key)&&(owner||!['staff','project','economy'].includes(key))?key:'home'
  el('dashboard').dataset.view=view
  el('title').textContent=pages[view]
- el('links').innerHTML=['users','payments','gifts','support','staff','settings'].filter(id=>owner||id!=='staff').map(id=>
- '<a href="#'+id+'" '+((view===id||view==='economy'&&id==='settings')?'aria-current="page"':'')+'>'+navIcon(id)+'<span>'+pages[id]+'</span><small>'+({users:'Игроки',payments:'Операции',gifts:'Предметы',staff:'Команда',support:'Чаты'}[id]||pages[id])+'</small>'+'</a>').join('')
+ const current=view==='withdrawals'?'payments':['project','economy','banners'].includes(view)?'settings':view
+ const captions={home:'Обзор',users:'Игроки',payments:'Операции',gifts:'Предметы',support:'Чаты',staff:'Команда'}
+ el('links').innerHTML=Object.keys(captions).filter(id=>owner||id!=='staff').map(id=>
+  '<a href="#'+id+'" '+(current===id?'aria-current="page"':'')+'>'+icon(id)+'<span>'+pages[id]+'</span><small>'+captions[id]+'</small></a>').join('')
+ if(current==='settings')el('my-picture').setAttribute('aria-current','page')
+ else el('my-picture').removeAttribute('aria-current')
  for(const node of document.querySelectorAll('[data-pages]'))node.hidden=!node.dataset.pages.split(' ').includes(view)
  el('team').hidden=view!=='staff'
  if(view!=='staff'){
   el('team').open=false
-  el('staff').reset()
-  el('staff').querySelector('output').textContent=''
+  el('staff-form').reset()
+  el('staff-form').querySelector('output').textContent=''
  }
  el('stafflist').replaceChildren()
+ el('avatar-slot').replaceChildren()
  el('gallery').replaceChildren()
  el('status').textContent=''
  const valid=()=>n===version
@@ -130,7 +135,7 @@ async function render(){
    const rows=await team({action:'list'})
    if(n!==version)return
    rows.forEach(staffRow)
-   el('status').textContent='Активных аккаунтов — '+rows.filter(r=>r.active).length
+   el('status').textContent='Активны '+rows.filter(r=>r.active).length+' из '+rows.length
   }catch(e){if(n===version)el('status').textContent=e.message}
  }
 }
@@ -141,7 +146,8 @@ async function enter(user){
   el('who').textContent=user.email
   el('my-picture').replaceChildren(portrait({first_name:user.email.toUpperCase(),photo_url:user.user_metadata?.avatar_url}))
   el('role').textContent=role
-  el('identity').textContent=el('email').textContent=role+' · '+user.email
+  el('identity').textContent=role+' · '+user.email
+  el('email').textContent=user.email
   el('last').textContent='Вход выполнен '+new Date(user.last_sign_in_at).toLocaleString('ru')
   el('login').hidden=true
   el('dashboard').hidden=false
@@ -161,7 +167,7 @@ el('login').onsubmit=async e=>{
  }catch(err){await leave(err.message)}
  finally{btn.disabled=false}
 }
-el('staff').onsubmit=async e=>{
+el('staff-form').onsubmit=async e=>{
  e.preventDefault()
  const form=e.target,btn=form.querySelector('button'),out=form.querySelector('output')
  const values=Object.fromEntries(new FormData(form))
@@ -185,7 +191,7 @@ async function check(){
   if(old.role!==next.role)await render()
  }catch(err){if(old===member){if(err.network)reset(err.message);else await leave(err.message)}}
 }
-window.onhashchange=render
+window.onhashchange=()=>{window.scrollTo(0,0);render()}
 el('logout').onclick=()=>leave()
 const savedUnit=localStorage.getItem('sd.admin.unit')
 el('unit').value=['RUB','GRAM','XTR','USD'].includes(savedUnit)?savedUnit:'XTR'
@@ -276,7 +282,7 @@ async function settings(owner,valid){
   if(!data.maintenance)f.elements.reason.value=data.notice
  }))
  panel.append(box)
- avatarEditor(panel)
+ avatarEditor(el('avatar-slot'))
  if(owner){
   const link=node('a','Настройки проекта','project-link')
   const rewards=node('a','Управление бонусами','project-link')
@@ -533,7 +539,7 @@ async function loadAvatar(id){
 }
 function avatarEditor(panel){
  const account=member.user_id
- const editor=node('div',null,'card avatar-editor'),preview=node('div'),input=node('input'),out=node('output')
+ const editor=node('div',null,'avatar-editor'),preview=node('div'),input=node('input'),out=node('output')
  preview.id='avatar-preview'
  preview.append(el('my-picture').firstElementChild.cloneNode(true))
  input.type='file';input.accept='image/jpeg,image/png,image/webp';input.hidden=true
@@ -563,17 +569,6 @@ function avatarEditor(panel){
  }
  editor.append(preview,change,input,out)
  panel.prepend(editor)
-}
-function navIcon(id){
- const paths={
-  users:'M8 3a4.5 4.5 0 1 1 0 9 4.5 4.5 0 1 1 0-9M1 21v-2a7 6 0 0 1 14 0v2zM14 4a4 4 0 1 1 0 7 7 7 0 0 0 0-7M15 13q8-1 8 8h-6q1-5-2-8',
-  payments:'M2 6h13V2l7 5.5-7 5.5V9H2zM22 18H9v4l-7-5.5L9 11v4h13z',
-  gifts:'M2 8h9v5H2zm11 0h9v5h-9zM4 14h7v8H4zm9 0h7v8h-7zM12 7C-2 8 8-6 12 5c4-11 14 3 0 2M10 6Q6 1 6 5Q6 6 10 6M14 6Q18 1 18 5Q18 6 14 6',
-  support:'M12 2C-1 2-1 15 5 18l-1 5 7-3C26 21 26 2 12 2M6 10h2v2H6zm5 0h2v2h-2zm5 0h2v2h-2z',
-  staff:'M12 1 21 5v6q0 7-9 12-9-5-9-12V5zM6 12l5 5 7-8-2-2-5 6-3-3z',
-  settings:'M12 2a5 5 0 1 1 0 10 5 5 0 1 1 0-10M3 22v-2a9 7 0 0 1 18 0v2z'
- }
- return '<svg class="work-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" stroke="none" d="'+paths[id]+'"/></svg>'
 }
 function showEquivalents(){
  for(const input of el('ops').querySelectorAll('input[data-source-unit],.limits input[name^=gram_]')){

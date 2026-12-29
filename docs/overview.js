@@ -1,7 +1,8 @@
-import {details} from './payments.js?v=fx1'
+import {details} from './payments.js?v=ui1'
 import {balanceLabel,amountHTML} from './money.js?v=1'
 
 const paths={
+ home:'M3 10 12 3l9 7v9a2 2 0 0 1-2 2h-5v-7h-4v7H5a2 2 0 0 1-2-2Z',
  users:'M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2 M12.5 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M16 3.5a4 4 0 0 1 0 7.5 M17 14a6 6 0 0 1 5 6',
  payments:'M4 8h16l-5-5 M20 16H4l5 5',
  gifts:'M5 9h14q2 0 2 2t-2 2H5q-2 0-2-2t2-2z M5 13v5q0 3 3 3h8q3 0 3-3v-5 M12 9v12 M12 9C2 9 5 0 9 4l3 5 3-5c4-4 7 5-3 5',
@@ -18,14 +19,6 @@ export function icon(name){
  return '<svg class="work-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[name]+'"/></svg>'
 }
 const number=n=>n.toLocaleString('ru-RU')
-function spark(values){
- const lo=Math.min(...values),range=Math.max(...values)-lo
- const y=values.map(v=>range?33-28*(v-lo)/range:24)
- const step=80/(values.length-1)
- let path='M0 '+y[0]
- y.slice(1).forEach((v,i)=>{const x=(i+.5)*step;path+=' C'+x+' '+y[i]+' '+x+' '+v+' '+(i+1)*step+' '+v})
- return '<svg class="spark" viewBox="0 0 80 38" aria-hidden="true"><path d="'+path+'" stroke="currentColor" stroke-width="2" fill="none"/></svg>'
-}
 function metrics(data){
  const days=data.days.slice(-7)
  return [['users','Пользователи'],['deposits','Пополнения'],['withdrawals','Выводы'],['balance','Баланс']].map(([key,title])=>{
@@ -36,17 +29,15 @@ function metrics(data){
   const label=key==='users'?'+'+number(today)+' сегодня':base>0?(diff>0?'+':'')+(100*diff/base).toLocaleString('ru',{maximumFractionDigits:1})+'%':diff?balanceLabel(diff)+' сегодня':'Без изменений'
   const description=key==='users'?'Новые регистрации за сегодня, UTC':key==='balance'?'Изменение с начала дня, UTC':'Сегодня по сравнению со вчерашним днём, UTC'
   const value=key==='users'?number(data.users):amountHTML(data[key]/3)
-  let sum=data[key]
-  const line=amounts.slice().reverse().map(v=>{const current=sum;sum-=v;return current}).reverse()
-  return '<a class="kpi" title="'+description+'" href="#'+(key==='users'||key==='balance'?'users':'payments')+'"><h2>'+title+'</h2><strong>'+value+'</strong><div><small class="'+(diff>0?'up':diff<0?'down':'')+'">'+label+'</small>'+spark(line)+'</div></a>'
+  return '<a class="kpi" title="'+description+'" href="#'+(key==='users'||key==='balance'?'users':'payments')+'"><h2>'+icon(key)+title+'</h2><strong>'+value+'</strong><small class="'+(diff>0?'up':diff<0?'down':'')+'">'+label+'</small></a>'
  }).join('')
 }
 function graph(box,days){
  const group=box.querySelector('.plot'),caption=box.querySelector('.legend')
  const max=Math.max(1,...days.flatMap(d=>[d.incoming,d.outgoing]))
  group.replaceChildren()
- function info(d){
-  caption.textContent=d?d.d.split('-').reverse().join('.')+' · +'+balanceLabel(d.incoming)+' / −'+balanceLabel(d.outgoing):'Зачисления и списания · UTC'
+ function info(d=days.at(-1)){
+  caption.textContent=d?d.d.split('-').reverse().join('.')+' · +'+balanceLabel(d.incoming)+' / −'+balanceLabel(d.outgoing):''
  }
  info()
  const width=700,step=width/days.length
@@ -76,7 +67,7 @@ function graph(box,days){
 }
 const labels={pending:'Ожидает',processing:'В работе',paid:'Выплачено',rejected:'Отклонена',cancelled:'Отменена'}
 async function queue(client,box,valid,all){
- box.innerHTML='<div class="work-heading"><h2>'+icon('withdrawals')+(all?'Заявки на вывод':'Последние заявки на вывод')+'</h2>'+(all?'<select aria-label="Статус"><option value="">Все статусы</option>'+Object.entries(labels).map(([v,l])=>'<option value="'+v+'">'+l+'</option>').join('')+'</select>':'<a href="#withdrawals">Все '+icon('right')+'</a>')+'</div><div class="scroll"><table><thead><tr><th>Пользователь</th><th>Сумма</th><th>Способ</th><th>Дата</th><th>Статус</th></tr></thead><tbody></tbody></table></div><div class="zero"></div><div class="pager"></div>'
+ box.innerHTML='<div class="work-heading"><h2>'+icon('withdrawals')+(all?'Заявки':'Последние заявки на вывод')+'</h2>'+(all?'<select aria-label="Статус"><option value="">Все статусы</option>'+Object.entries(labels).map(([v,l])=>'<option value="'+v+'">'+l+'</option>').join('')+'</select>':'<a href="#withdrawals">Все '+icon('right')+'</a>')+'</div><div class="scroll"><table><thead><tr><th>Пользователь</th><th>Сумма</th><th>Способ</th><th>Дата</th><th>Статус</th></tr></thead><tbody></tbody></table></div><div class="zero"></div><div class="pager"></div>'
  const filter=box.querySelector('select'),body=box.querySelector('tbody'),empty=box.querySelector('.zero'),pager=box.querySelector('.pager')
  let seq=0
  async function load(page){
@@ -86,6 +77,7 @@ async function queue(client,box,valid,all){
   const {data,error}=await query.range(page*size,(page+1)*size)
   if(!valid()||seq!==n)return
   body.replaceChildren();pager.replaceChildren()
+  box.querySelector('.scroll').hidden=!data?.length
   empty.hidden=!!data?.length
   empty.innerHTML=icon('empty')+(error?'Не удалось загрузить заявки':'Заявок пока нет')
   if(error)return
@@ -119,8 +111,24 @@ export async function overview(client,valid,all){
  const {data,error}=await client.rpc('shadrop_overview')
  if(!valid())return
  if(error||!data)throw Error()
- root.innerHTML='<div class="kpis">'+metrics(data)+'</div><div class="work-row"><div class="work-card activity"><div class="work-heading"><h2>'+icon('chart')+'Финансовая активность</h2><select aria-label="Период"><option value="7">7 дней</option><option value="30">30 дней</option></select></div><div class="keys"><span>Пополнения</span><span>Выводы</span></div><div class="plot"></div><div class="legend"></div></div><div class="work-card active"><h2>Активные</h2>'+
- [['withdrawals','Заявки на вывод',data.requests],['support','Обращения поддержки',data.tickets]].map(([key,title,count])=>'<a href="#'+key+'">'+icon(key)+title+'<b>'+count+'</b>'+icon('right')+'</a>').join('')+'</div></div>'
+ const tasks=[['withdrawals','Выводы',data.requests],['support','Поддержка',data.tickets]]
+ root.innerHTML=`
+  <div class="work-row">
+   <div class="work-card active">
+    <h2>Открытые заявки</h2>
+    ${tasks.map(([key,title,count])=>`<a href="#${key}">${icon(key)}${title}<b class="${count?'pending':''}">${number(count??0)}</b>${icon('right')}</a>`).join('')}
+   </div>
+  </div>
+  <div class="work-card stats">
+   <div class="kpis">${metrics(data)}</div>
+   <div class="activity">
+    <div class="work-heading"><h2>Движение средств</h2>
+     <select aria-label="Период"><option value="7">7 дней</option><option value="30">30 дней</option></select>
+    </div>
+    <div class="keys"><span>Зачисления</span><span>Списания</span><span class="legend"></span></div>
+    <div class="plot"></div>
+   </div>
+  </div>`
  root.append(box)
  const select=root.querySelector('select')
  select.onchange=()=>graph(root,data.days.slice(-Number(select.value)))

@@ -22,7 +22,7 @@ export function balances(client,root,valid,team,expanded){
   <div class="funds-values"></div>
   <details hidden><summary>Подробнее</summary><div class="funds-breakdown"></div></details>`
  const kpis=root.querySelector('.kpis')
- kpis.after(panel)
+ root.querySelector('.work-row').prepend(panel)
  const refresh=panel.querySelector('button'),status=panel.querySelector('[role=status]'),details=panel.querySelector('details')
  details.open=!!expanded
  async function load(){
