@@ -1,0 +1,44 @@
+#dashboard[data-view=staff] #title {flex:1}
+.journal-filters {display:grid;grid-template-columns:1.5fr 1fr 1fr auto;gap:8px}
+#dashboard .journal-filters :is(input,select,button) {
+  min-width:0;width:100%;margin:0;border:0;background:var(--raised);border-radius:8px;
+  padding:10px 12px;color:var(--text);font:550 14px Onest;
+}
+#dashboard .journal-filters button {display:grid;place-items:center;cursor:pointer}
+#dashboard .journal-filters button:hover {color:var(--gold)}
+#dashboard .journal .journal-results {container-type:inline-size;overflow:hidden;min-height:0;padding:0}
+#dashboard .journal-results:has(table[hidden]) {display:none}
+#dashboard .journal table {width:100%;margin:0;min-width:0;table-layout:fixed;border-collapse:collapse}
+#dashboard .journal :is(th,td) {
+  white-space:normal;overflow-wrap:anywhere;text-align:left;padding:14px 15px;
+  font:500 14px/1.45 Onest;vertical-align:middle;border:0;
+}
+#dashboard .journal th {font-size:12px;background:var(--raised);color:var(--dim)}
+.journal th:first-child {width:16%}
+.journal th:nth-child(2) {width:23%}
+.journal th:nth-child(3) {width:18%}
+.journal th:nth-child(4) {width:16%}
+#dashboard .journal tr+tr td {border-top:1px solid var(--edge)}
+#dashboard .journal td:is(:first-child,:last-child) {color:var(--dim);font-size:13px}
+#dashboard .journal td[data-kind] {font-weight:620}
+#dashboard .journal td[data-kind=credit] {color:var(--mint)}
+#dashboard .journal td[data-kind=debit] {color:#ff8792}
+.journal td a {color:var(--gold);text-decoration:none;font-weight:600}
+.journal td a:hover {text-decoration:underline}
+@media(max-width:850px) {
+  .journal-filters {grid-template-columns:1fr 1fr auto}
+  .journal-filters input {grid-column:1/3}
+  .journal-filters button {grid-area:1/3}
+  .journal-filters select:last-of-type {grid-column:2/4}
+  #dashboard .journal-filters select {font-size:13px;padding:9px 5px}
+  .journal thead {display:none}
+  #dashboard .journal :is(table,tbody) {display:block}
+  #dashboard .journal tbody tr {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:14px}
+  .journal tr+tr {border-top:1px solid var(--edge)}
+  #dashboard .journal tbody tr td {padding:0;border:0;display:block;font-size:13px}
+  #dashboard .journal tbody tr td:first-child {grid-area:1/2;font-size:11px;text-align:right}
+  .journal td:nth-child(2) {grid-area:2/1;color:var(--dim)}
+  .journal td:nth-child(3) {grid-area:1/1}
+  #dashboard .journal td:nth-child(4) {grid-area:2/2;max-width:35vw;text-align:right}
+  .journal td:last-child {grid-column:1/-1}
+}
