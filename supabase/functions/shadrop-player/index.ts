@@ -40,6 +40,21 @@ async function validate(raw:string){
  const tgLevel=Number.isSafeInteger(chat?.rating?.level)?chat.rating.level:null
  return {tid:u.id,ref,premium:u.is_premium===true,tgLevel,uname:u.username||null,fname:u.first_name,photo:u.photo_url?.startsWith("https://")?u.photo_url:null,fingerprint}
 }
+async function promoSubscription(pid:number){
+ const token=Deno.env.get("SHADROP_AVATAR_BOT_TOKEN")
+ if(!token||!Number.isSafeInteger(pid))return null
+ const data=await fetch("https://api.telegram.org/bot"+token+"/getChatMember",{
+  method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({chat_id:"@shadrop_news",user_id:pid}),
+  signal:AbortSignal.timeout(4000)
+ }).then(r=>r.ok?r.json():null).catch(()=>null)
+ const member=data?.result
+ if(!data?.ok||member?.user?.id!==pid)return null
+ if(member.status==="restricted")return member.is_member===true
+ if(["creator","administrator","member"].includes(member.status))return true
+ if(["left","kicked"].includes(member.status))return false
+ return null
+}
 async function taskProfile(pid:number,timeout:number){
  const token=Deno.env.get("SHADROP_AVATAR_BOT_TOKEN")
  if(!token)return null
@@ -183,7 +198,18 @@ const reply=(body:unknown,status=200)=>Response.json(body,{status,headers})
 
 
   const avatarOnly=!identity&&body.cmd?.action==="avatar"
-  const {data,error}=await db.rpc("shadrop_player_request",{session_hash:hash,identity_data:identity,cmd:identity||avatarOnly?{action:"state"}:body.cmd})
+  let {data,error}=await db.rpc("shadrop_player_request",{session_hash:hash,identity_data:identity,cmd:identity||avatarOnly?{action:"state"}:body.cmd})
+  if(!error&&!identity&&body.cmd?.action==="promo"&&data?.bonusError==="subscription"){
+   const pid=data.user?.telegram_id
+   const subscribed=await promoSubscription(pid)
+   if(subscribed===true){
+    const checked=await db.rpc("shadrop_finish_promo",{
+     session_key:hash,verified_player:pid,verified_code:data.promoCode
+    })
+    data=checked.data
+    error=checked.error
+   }else if(subscribed===null)data.bonusError="channelUnavailable"
+  }
   if(error){
    if(error.message==="expired")return reply({},401)
    if(["slow","limit","closed","ticket","catalog"].includes(error.message))return reply({error:error.message},409)

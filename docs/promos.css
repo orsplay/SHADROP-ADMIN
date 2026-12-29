@@ -1,0 +1,53 @@
+/* Промокоды */
+@media(min-width:821px){
+ #dashboard[data-view=settings] #ops:not([hidden]) {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+.promo-admin {min-width:0;scroll-margin-top:78px}
+.promo-admin :where(.promo-bar,.promo-totals,.promo-info>div,.promo-buttons) {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.promo-admin .promo-bar {background:var(--surface);padding:18px 20px;justify-content:space-between;border-radius:12px}
+.promo-admin .promo-totals {gap:clamp(16px,5vw,80px);color:var(--dim);font:500 13px Onest}
+.promo-admin b {display:block;margin-top:5px;color:var(--text);font:650 16px Onest;font-variant-numeric:tabular-nums}
+.promo-admin .promo-totals b {font-size:22px}
+.promo-admin img {height:1em;width:1em;vertical-align:-.1em}
+.promo-admin [role=status]:not(:empty) {margin-top:16px;color:var(--dim);font-size:14px}
+.promo-admin .promo-list {margin-top:16px;border-radius:12px;background:var(--surface)}
+.promo-admin article {display:grid;grid-template-columns:minmax(210px,2.4fr) repeat(3,minmax(92px,1fr)) 205px;gap:18px;align-items:center;padding:17px 20px}
+.promo-admin article+article {border-top:1px solid var(--edge)}
+.promo-admin article>div {min-width:0;overflow-wrap:anywhere}
+.promo-admin article small {display:block;color:var(--dim);font:500 12px/1.5 Onest}
+.promo-admin .promo-info small {margin-top:5px}
+#dashboard .promo-admin .copy-code {color:var(--text);background:none;padding:0;min-height:0;font:700 16px Onest;overflow-wrap:anywhere;text-align:left;cursor:copy}
+#dashboard .promo-admin .copy-code:hover {color:var(--gold)}
+.promo-admin progress {height:4px;width:100%;display:block;max-width:118px;margin:6px 0 0;appearance:none;border:0;border-radius:4px;overflow:hidden;background:var(--edge)}
+.promo-admin progress::-webkit-progress-bar {background:var(--edge)}
+.promo-admin progress::-webkit-progress-value {background:var(--gold)}
+.promo-admin progress::-moz-progress-bar {background:var(--gold)}
+#dashboard .promo-admin .badge.pending {color:var(--gold);background:#ffcd0014}
+.promo-admin .promo-info .badge:not(.paid,.pending) {color:var(--dim)}
+dialog .promo-form [name=code] {text-transform:uppercase}
+.promo-admin .promo-buttons {gap:6px;justify-content:end}
+#dashboard .promo-buttons button {font:600 13px Onest;padding:8px 11px;background:#23262e;color:var(--text);border-radius:8px}
+#dashboard .promo-buttons button:last-child {color:#ff979d;background:#fc616913}
+#dashboard .promo-buttons button:hover {filter:brightness(1.25)}
+dialog .promo-form fieldset,.promo-deposits {display:grid;gap:12px;padding:0;border:0;margin:0;min-width:0}
+dialog .promo-form legend {font:650 15px Onest;padding:0;margin:5px 0 11px}
+dialog .promo-form label.promo-toggle {display:flex;align-items:center;gap:9px;cursor:pointer}
+dialog.action-form .promo-toggle input {width:17px;height:17px;accent-color:var(--gold);padding:0}
+dialog .promo-form .promo-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+dialog .promo-form :is(input,label,select) {min-width:0;color-scheme:dark;max-width:100%}
+dialog .promo-form p.promo-budget:empty,.promo-form [hidden] {display:none}
+dialog .promo-form p.promo-budget {color:var(--gold);font-size:13px;margin-top:-5px}
+dialog .promo-form p.promo-help {font-size:12px}
+@media(max-width:930px){
+ .promo-admin article {grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:16px}
+ .promo-admin :is(.promo-info,.promo-buttons) {grid-column:1/-1}
+ .promo-admin .promo-buttons:empty {display:none}
+ .promo-admin .promo-buttons button {flex:1}
+}
+@media(max-width:580px){
+ .promo-admin .promo-bar {padding:15px;gap:17px}
+ .promo-admin .promo-totals {width:100%;justify-content:space-between;gap:8px;font-size:12px}
+ .promo-admin .promo-totals b {font-size:18px}
+ .promo-admin .primary {width:100%}
+ .promo-admin b {font-size:14px}
+}
