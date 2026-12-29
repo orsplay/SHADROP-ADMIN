@@ -1,4 +1,4 @@
-import {amountHTML,rates,numberIn} from './money.js?v=1'
+import {amountHTML,rates,numberIn} from './money.js?v=2'
 const fmt=(n,d=2)=>n==null?'—':Number(n).toLocaleString('ru-RU',{maximumFractionDigits:d})
 const time=t=>new Date(t).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
 const ranks=['1–2','3–6','7–9','10–19','20–34','35–49','50–74','75–99','100+']

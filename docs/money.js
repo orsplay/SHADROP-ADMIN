@@ -26,14 +26,19 @@ function usd(code){
  if(code==='XTR')return .015
  return Date.now()<(code==='GRAM'?quote.expires:quote.rubExpires)?quote[code]:null
 }
-export function numberIn(value,from='XTR',to=selected()){
- if(value==null||!Number.isFinite(value))return '—'
+export function convert(value,from='XTR',to=selected()){
+ if(value==null||!Number.isFinite(value))return null
  let n=value
  if(from!==to){
   const source=usd(from),target=usd(to)
-  if(!source||!target)return '—'
+  if(!source||!target)return null
   n=value*source/target
  }
+ return n
+}
+export function numberIn(value,from='XTR',to=selected()){
+ const n=convert(value,from,to)
+ if(n==null)return '—'
  const digits=to==='GRAM'?4:to==='XTR'?3:2
  if(n!==0&&Math.abs(n)<10**-digits)return (n<0?'−':'')+'<'+(10**-digits).toLocaleString('ru-RU',{maximumFractionDigits:digits})
  return n.toLocaleString('ru-RU',{minimumFractionDigits:digits===2?2:0,maximumFractionDigits:digits})

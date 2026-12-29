@@ -1,6 +1,8 @@
-import {balanceLabel,symbols,numberIn,label as amountLabel,rates} from './money.js?v=1'
-import {portrait} from './players.js?v=ui1'
-import {icon} from './overview.js?v=ui1'
+import {confirmAction} from './dialogs.js?v=1'
+import {pagination} from './pagination.js?v=1'
+import {balanceLabel,symbols,numberIn,label as amountLabel,rates} from './money.js?v=2'
+import {portrait} from './players.js?v=ui2'
+import {icon} from './overview.js?v=ui2'
 
 const kinds={gift_in:'Внос подарка',gift_out:'Вывод подарка',nft_in:'Внос NFT',nft_out:'Вывод NFT',admin_credit:'Начисление',deposit:'Пополнение',sale:'Продажа подарка',win:'Выигрыш',stake:'Ставка',level_reward:'Награда уровня',withdrawal:'Вывод',withdraw:'Вывод',gift:'Выдача подарка',gift_win:'Выигрыш NFT',gift_stake:'Ставка подарком',gram_in:'Ввод GRAM',gram_out:'Вывод GRAM',stars_out:'Вывод звёзд',stars_in:'Ввод звёзд'}
 const states={paid:'Выполнено',pending:'Ожидает',processing:'В работе',rejected:'Отклонено',cancelled:'Отменено'}
@@ -104,7 +106,7 @@ async function giftPayout(dialog,t,client,refresh){
  const panel=el('section','payout-panel')
  dialog.append(panel)
  async function run(decision){
-  if(decision==='paid'&&!confirm('Подарок уже передан получателю в Telegram? Эта кнопка только закрывает заявку.'))return
+  if(decision==='paid'&&(!await confirmAction('Подарок передан?', 'Подтверди, что получатель уже получил подарок в Telegram. Заявка №'+t.ref+' будет закрыта.', 'Закрыть заявку')||!dialog.open))return
   panel.replaceChildren(el('small','','Загрузка…'))
   const {data:p,error}=await client.rpc('shadrop_manage_nft',{wid:Number(t.ref.slice(1)),decision})
   if(decision!=='show')refresh()
@@ -133,8 +135,8 @@ async function payoutPanel(dialog,t,client,refresh){
  panel.append(note)
  const wid=Number(t.ref.slice(1))
  async function run(decision){
-  if(decision==='reject'&&!confirm('Отклонить заявку и вернуть всю сумму на баланс?'))return
-  if(decision==='approve'&&!confirm('Одобрить выплату? После этого отменить резерв в панели нельзя.'))return
+  if(decision==='reject'&&(!await confirmAction('Отклонить заявку №'+wid+'?', 'Вся сумма вернётся на баланс игрока.', 'Отклонить',{danger:true})||!dialog.open))return
+  if(decision==='approve'&&(!await confirmAction('Одобрить выплату №'+wid+'?', 'После одобрения отменить резерв в панели нельзя.', 'Одобрить')||!dialog.open))return
   panel.querySelectorAll('button').forEach(b=>b.disabled=true)
   const {data:p,error}=await client.rpc('shadrop_manage_gram',{wid,decision})
   if(decision!=='show')refresh()
@@ -160,13 +162,10 @@ async function payoutPanel(dialog,t,client,refresh){
   }else if(p.status==='processing'){
    field('Отправить из кошелька',p.source)
    field('Обязательный комментарий',p.memo)
-   const link=el('a','send-gram','Открыть Tonkeeper')
-   link.href='https://app.tonkeeper.com/transfer/'+encodeURIComponent(p.address)+'?amount='+p.nano+'&text='+encodeURIComponent(p.memo)
-   link.target='_blank'
-   link.rel='noopener noreferrer'
-   link.onclick=e=>{
-    if(!confirm('Убедись, что эта заявка ещё не оплачена. Проверь адрес, сумму и комментарий в Tonkeeper.'))e.preventDefault()
-    else link.remove()
+   const link=el('button','send-gram','Открыть Tonkeeper')
+   const href='https://app.tonkeeper.com/transfer/'+encodeURIComponent(p.address)+'?amount='+p.nano+'&text='+encodeURIComponent(p.memo)
+   link.onclick=async()=>{
+    if(await confirmAction('Открыть Tonkeeper?', 'Убедись, что заявка №'+wid+' ещё не оплачена. Проверь адрес, сумму и комментарий в Tonkeeper.', 'Открыть',{href}))link.remove()
    }
    panel.append(link,el('small','','После подписи дождись подтверждения сети. Не отправляй перевод повторно.'))
    button('Проверить статус','show')
@@ -300,14 +299,13 @@ export async function payments(client,valid,root=document.getElementById('ops'),
   <div class="tx-filter ledger-options" id="tx-options" hidden><button type="button" class="ledger-clear">Сбросить</button></div>
   <details class="ledger-summary"><summary><span>Сводка</span><small></small></summary><div class="tx-counts"></div></details>
   <div class="tx-table"><div class="tx-row tx-head"><span>ID</span><span>Пользователь</span><span>Тип</span><span>Способ</span><span>Сумма</span><span>Дата и время</span><span>Статус</span></div><div class="tx-list"></div></div><div class="tx-info" role="status"></div>
-  <button class="tx-more" hidden>Показать ещё ↓</button>
  </div>`
- const find=s=>root.querySelector(s),more=find('.tx-more'),list=find('.tx-list'),info=find('.tx-info')
+ const find=s=>root.querySelector(s),pager=pagination(find('.ledger'),load),list=find('.tx-list'),info=find('.tx-info')
  let seq=0,timer,methods
  const filters={tab:'',q:'',kind:'',method:'',unit:'',days:''}
  function reset(){
   clearTimeout(timer)
-  load(false)
+  load(0)
  }
  const tabs=[['','Все операции'],['in','Пополнения'],['out','Выводы']]
  for(const [key,name] of tabs){
@@ -356,8 +354,8 @@ export async function payments(client,valid,root=document.getElementById('ops'),
  field('days','Всё время',{1:'Сегодня',7:'7 дней',30:'30 дней',90:'90 дней'})
  find('input').oninput=e=>{
   filters.q=e.target.value.trim().replace(/^[@#]/,'')
-  clearTimeout(timer);seq++;more.hidden=true
-  timer=setTimeout(()=>{if(valid())load(false)},300)
+  clearTimeout(timer);seq++;pager.hide()
+  timer=setTimeout(()=>{if(valid())load(0)},300)
  }
  function row(t){
   const line=el('div','tx-row'),ref=el('button','tx-id','#'+t.ref.slice(0,8))
@@ -365,17 +363,16 @@ export async function payments(client,valid,root=document.getElementById('ops'),
   const type=el('span','tx-tag '+t.category,kinds[t.kind]||t.kind)
   const status=el('span','tx-tag '+t.status,states[t.status]||t.status)
   line.append(ref,player(t),type,method(t),amount(t),el('time','',date(t.created_at)),status)
-  line.onclick=e=>{if(!e.target.closest('a'))details(t,team,client,()=>{if(valid())reset()})}
+  line.onclick=e=>{if(!e.target.closest('a'))details(t,team,client,()=>{if(valid())load(pager.index)})}
   return line
  }
- async function load(append){
-  const current=++seq
-  more.disabled=true;info.textContent='Загрузка…'
-  if(!append){list.replaceChildren();more.hidden=true}
-  const {data,error}=await client.rpc('shadrop_payments',{filters:{...filters,offset:list.childElementCount}})
+ async function load(index){
+  const current=++seq,offset=index*pager.size
+  info.textContent='Загрузка…'
+  const {data,error}=await client.rpc('shadrop_payments',{filters:{...filters,offset}})
   if(current!==seq||!valid())return
-  more.disabled=false
-  if(error||!data){info.textContent='Не удалось загрузить операции';return}
+  if(error||!data){list.replaceChildren();pager.hide();info.textContent='Не удалось загрузить операции';return}
+  if(index&&offset>=data.total)return load(0)
   if(methods.options.length===1)for(const m of data.methods||[])methods.add(new Option(m,m))
   find('.ledger-summary summary small').textContent='Операций · '+data.total.toLocaleString('ru')
   const counts=find('.ledger-summary>.tx-counts')
@@ -387,21 +384,20 @@ export async function payments(client,valid,root=document.getElementById('ops'),
    const b=el('strong');b.append(typeof value==='number'?value.toLocaleString('ru'):value)
    box.append(b);counts.append(box)
   }
-  list.append(...data.items.map(row))
+  list.replaceChildren(...data.items.slice(0,pager.size).map(row))
   info.textContent=data.total?'':'Операций не найдено'
-  more.hidden=list.childElementCount<20||list.childElementCount>=data.total
+  pager.show(index,data.total)
  }
- more.onclick=()=>load(true)
  if(team)assetSummary(client,team,find('.ledger-summary'),valid)
- await load(false)
+ await load(0)
 }
 
-export async function playerHistory(client,valid,root,uid,stats){
- root.innerHTML=`<div class="history-tabs"><button type="button">Транзакции</button><button type="button">История игр</button></div>
- <div class="history-list"></div><p role="status"></p><button class="history-more" hidden>Показать ещё</button>`
- const [cash,games]=root.querySelectorAll('.history-tabs button')
- const list=root.querySelector('.history-list'),out=root.querySelector('p'),more=root.querySelector('.history-more')
- let game=false,seq=0
+export async function playerHistory(client,valid,root,uid,stats,game){
+ const list=el('div','history-list'),out=el('p')
+ out.setAttribute('role','status')
+ root.append(list,out)
+ const pager=pagination(root,load)
+ let seq=0
  function asset(g,amount){
   const box=el('span','asset')
   if(g?.image?.startsWith('catalog_export/'))box.append(image('https://orsplay.github.io/SHADROP/'+g.image))
@@ -440,36 +436,24 @@ export async function playerHistory(client,valid,root,uid,stats){
  function summary(v){
   if(!v||stats.dataset.loaded)return
   stats.dataset.loaded='1'
-  const extra=el('details','extra-stats')
-  extra.append(el('summary','','Подробная статистика'))
-  const grid=el('div','facts')
-  extra.append(grid)
-  stats.after(extra)
-  for(const [label,value] of [['Пополнено',money(v.inflow)],['Выведено',money(v.outflow)],['На выводе',money(v.pending)],['Подарков',v.inventory],['Стоимость подарков',money(v.worth)],['Апгрейдов',v.rounds],['Побед',v.wins],['Проигрышей',v.rounds-v.wins],['Доля побед',v.rounds?(100*v.wins/v.rounds).toLocaleString('ru',{maximumFractionDigits:1})+'%':'—'],['Ставки',money(v.wagered)],['Выигрыши',money(v.won)],['Начислено вручную',money(v.credits)],['Продажи',money(v.sold)],['Награды',money(v.rewards)]]){
+  for(const [label,value] of [['Пополнено',money(v.inflow)],['Выведено',money(v.outflow)],['На выводе',money(v.pending)],['Подарков',v.inventory]]){
    const cell=el('div'),b=el('strong')
    b.append(value);cell.append(el('small','',label),b)
-   ;(stats.children.length<6?stats:grid).append(cell)
+   stats.append(cell)
   }
  }
- async function load(append=false){
-  const current=++seq
-  cash.setAttribute('aria-pressed',String(!game))
-  games.setAttribute('aria-pressed',String(game))
-  if(!append)list.replaceChildren()
-  more.hidden=true;out.textContent='Загрузка…'
-  const offset=list.childElementCount
+ async function load(index){
+  const current=++seq,offset=index*pager.size
+  out.textContent='Загрузка…'
   const {data,error}=game?await client.rpc('shadrop_game_history',{pid:uid,skip_rows:offset}):
    await client.rpc('shadrop_payments',{filters:{player:uid,section:'cash',offset}})
-  if(!valid())return
+  if(!valid()||current!==seq)return
   summary(data?.stats)
-  if(current!==seq)return
   if(error||!data){out.textContent='Не удалось загрузить историю';return}
-  list.append(...data.items.map(game?round:transaction))
+  if(index&&offset>=data.total)return load(0)
+  list.replaceChildren(...data.items.slice(0,pager.size).map(game?round:transaction))
   out.textContent=data.total?'':game?'Игрок ещё не играл':'Пополнений и выводов пока нет'
-  more.hidden=list.childElementCount>=data.total
+  pager.show(index,data.total)
  }
- cash.onclick=()=>{game=false;load()}
- games.onclick=()=>{game=true;load()}
- more.onclick=()=>load(true)
- await load()
+ await load(0)
 }

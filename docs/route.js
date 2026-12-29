@@ -1,8 +1,9 @@
-import {economy,balances} from './economy.js?v=ui1'
-import {payments,dropdown,repricePayments} from './payments.js?v=ui1'
-import {overview,icon} from './overview.js?v=ui1'
-import {rates,numberIn,symbols,label as currencyLabel} from './money.js?v=1'
-import {loadPlayers,portrait} from './players.js?v=ui1'
+import {confirmAction} from './dialogs.js?v=1'
+import {economy,balances} from './economy.js?v=ui2'
+import {payments,dropdown,repricePayments} from './payments.js?v=ui2'
+import {overview,icon} from './overview.js?v=ui2'
+import {rates,numberIn,symbols,label as currencyLabel} from './money.js?v=2'
+import {loadPlayers,portrait} from './players.js?v=ui2'
 import {createClient} from './supabase.js?v=2.120.1'
 import {key,url} from './project.js?v=49968e0-1'
 const client=createClient(url,key,{auth:{persistSession:true,storageKey:"shadrop-admin-auth-v1",autoRefreshToken:true,detectSessionInUrl:false}})
@@ -13,6 +14,7 @@ let member=null, version=0
 function reset(message=''){
  version++
  member=null
+ delete el('players').directoryState
  document.querySelectorAll('dialog').forEach(d=>d.remove())
  el('dashboard').hidden=true
  el('login').hidden=false
@@ -57,7 +59,7 @@ function staffRow(item){
  const button=document.createElement('button')
  button.textContent=item.active?'Приостановить':'Вернуть доступ'
  button.onclick=async()=>{
-  if(!confirm(button.textContent+' для '+item.email+'?'))return
+  if(!await confirmAction(button.textContent+'?',item.email,button.textContent,{danger:item.active})||!button.isConnected)return
   button.disabled=true
   try{await team({action:'access',id:item.user_id,active:!item.active});await render()}
   catch(e){el('status').textContent=e.message;button.disabled=false}
@@ -114,7 +116,7 @@ async function render(){
   if(view==='home'||view==='withdrawals'){
    await overview(client,valid,view==='withdrawals')
    if(valid()&&view==='home'&&owner)balances(client,el('ops'),valid,team,expanded)
-   if(valid())for(const select of el('ops').querySelectorAll('select'))dropdown(select)
+   if(valid())for(const select of el('ops').querySelectorAll('.work-heading select'))dropdown(select)
   }
  }catch{if(valid())el('status').textContent='Ошибка подключения. Повторите позже.'}
  if(n!==version)return
@@ -191,7 +193,11 @@ async function check(){
   if(old.role!==next.role)await render()
  }catch(err){if(old===member){if(err.network)reset(err.message);else await leave(err.message)}}
 }
-window.onhashchange=()=>{window.scrollTo(0,0);render()}
+window.onhashchange=()=>{
+ for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close()
+ window.scrollTo(0,0)
+ render()
+}
 el('logout').onclick=()=>leave()
 const savedUnit=localStorage.getItem('sd.admin.unit')
 el('unit').value=['RUB','GRAM','XTR','USD'].includes(savedUnit)?savedUnit:'XTR'
@@ -243,11 +249,18 @@ function makeButton(text,fn){
  return b
 }
 function actionForm(title,subtitle,fields,prepare){
- const dlg=node('dialog'),f=node('form'),controls=node('footer')
+ const dlg=node('dialog',null,'action-form'),f=node('form'),controls=node('footer')
+ dlg.setAttribute('aria-label',title)
  const id=crypto.randomUUID(),ok=node('button','Подтвердить','primary'),out=node('output')
  f.innerHTML=fields
  f.prepend(node('h2',title),node('p',subtitle))
- controls.append(makeButton('Отмена',()=>dlg.close()),ok)
+ const close=makeButton('×',()=>dlg.close())
+ close.className='tx-close'
+ close.setAttribute('aria-label','Закрыть')
+ dlg.prepend(close)
+ const cancel=makeButton('Отмена',()=>dlg.close())
+ controls.append(cancel,ok)
+ dlg.oncancel=e=>{if(ok.disabled)e.preventDefault()}
  f.append(out,controls);dlg.append(f);document.body.append(dlg)
  dlg.onclose=()=>dlg.remove()
  dlg.showModal()
@@ -255,14 +268,20 @@ function actionForm(title,subtitle,fields,prepare){
   e.preventDefault()
   if(ok.disabled)return
   try{
-   const cmd=prepare(Object.fromEntries(new FormData(f)))
-   if(!cmd)return
-   ok.disabled=true
-   await team({...cmd,request:id})
+   close.disabled=ok.disabled=cancel.disabled=true
+   out.textContent=''
+   const cmd=await prepare(Object.fromEntries(new FormData(f)))
+   if(!cmd||!dlg.open)return
+   if(cmd.action==='debit'){
+    const {data,error}=await client.rpc('shadrop_owner_debit',{...cmd.args,request_key:id})
+    if(error?.message==='balance_changed')throw Error('Баланс изменился. Открой профиль заново и проверь остаток.')
+    if(error||!data?.ok)throw Error('Проверь историю действий перед повтором. Списание не подтверждено.')
+   }else await team({...cmd,request:id})
    dlg.close()
    await render()
    el('status').textContent='Изменения сохранены'
-  }catch(err){out.textContent=err.message;ok.disabled=false}
+  }catch(err){out.textContent=err.message}
+  finally{close.disabled=ok.disabled=cancel.disabled=false}
  }
  return f
 }

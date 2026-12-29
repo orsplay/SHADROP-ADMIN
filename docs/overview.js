@@ -1,14 +1,19 @@
-import {details} from './payments.js?v=ui1'
-import {balanceLabel,amountHTML} from './money.js?v=1'
+import {pagination} from './pagination.js?v=1'
+import {details} from './payments.js?v=ui2'
+import {balanceLabel,amountHTML,convert} from './money.js?v=2'
 
 const paths={
- home:'M3 10 12 3l9 7v9a2 2 0 0 1-2 2h-5v-7h-4v7H5a2 2 0 0 1-2-2Z',
- users:'M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2 M12.5 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M16 3.5a4 4 0 0 1 0 7.5 M17 14a6 6 0 0 1 5 6',
- payments:'M4 8h16l-5-5 M20 16H4l5 5',
- gifts:'M5 9h14q2 0 2 2t-2 2H5q-2 0-2-2t2-2z M5 13v5q0 3 3 3h8q3 0 3-3v-5 M12 9v12 M12 9C2 9 5 0 9 4l3 5 3-5c4-4 7 5-3 5',
- support:'M12 3C6 3 2 6 2 11q0 4 4 7l-1 4 6-3c7 0 11-3 11-8S18 3 12 3Z M8 11h.1 M12 11h.1 M16 11h.1',
- staff:'m12 2 8 3v6q0 7-8 11-8-4-8-11V5z M8 11l3 3 5-5',
- settings:'M20 21a8 7 0 0 0-16 0 M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+ home:'M3 11q0-2 2-3.5L9 4.3q3-2.5 6 0l4 3.2q2 1.5 2 3.5v5q0 5-5 5H8q-5 0-5-5z M10 17h4',
+ users:'M11 7a3.6 3.6 0 1 1-7.2 0 3.6 3.6 0 1 1 7.2 0 M2 18q0-5 6-5t6 5q0 2-2 2H4q-2 0-2-2 M15 4a3.4 3.4 0 0 1 0 6.7 M17 13q5 .7 5 5 0 2-3 2h-1',
+ payments:'M3 9c0-2 1-3 3-3h14m-3-3 3 3-3 3 M21 15c0 2-1 3-3 3H4m3-3-3 3 3 3',
+ gifts:'M5 8h14a2 2 0 0 1 0 5H5a2 2 0 0 1 0-5 M5 13v4q0 4 4 4h6q4 0 4-4v-4 M12 8v13 M12 8C1 8 6-3 12 8C18-3 23 8 12 8',
+ support:'M12 3C6 3 2 6 2 11q0 4 3 6l-.5 3q0 1.5 1.5 1l4.8-2C18 20 22 16 22 11S18 3 12 3Z M8 11h.2 M12 11h.2 M16 11h.2',
+ staff:'M10 3q2-1 4 0l4 1.5q2 .7 2 3V11q0 6-6 10-2 1.2-4 0-6-4-6-10V7.5q0-2.3 2-3Z M8.7 12l2.2 2.2 4.5-4.6',
+ game:'M8 6h8c3 0 4 3 5.3 9q1.4 7-4.3 2l-1.6-1.5H8.6L7 17q-5.7 5-4.3-2C4 9 5 6 8 6 M6.5 11h4m-2-2v4 M15 12h.2 M17.5 10h.2',
+ calendar:'M7 3v4m10-4v4M3 10h18M8 5h8q5 0 5 5v6q0 5-5 5H8q-5 0-5-5v-6q0-5 5-5 M8 15h.2m3.7 0h.2',
+ clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M12 7v5l3 2',
+ reset:'M4 5v5h5 M4 10a8 8 0 1 1 1 7',
+ export:'M12 15V3m-4 4 4-4 4 4 M4 13v4q0 4 4 4h8q4 0 4-4v-4',
  withdrawals:'M12 16V3m-5 5 5-5 5 5 M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5',
  deposits:'M12 3v13m-5-5 5 5 5-5 M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5',
  balance:'M20 8H5a2 2 0 0 1 0-4h13v4 M3 6v12a2 2 0 0 0 2 2h15V8 M21 12h-5a2 2 0 0 0 0 4h5z',
@@ -19,64 +24,181 @@ export function icon(name){
  return '<svg class="work-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[name]+'"/></svg>'
 }
 const number=n=>n.toLocaleString('ru-RU')
-function metrics(data){
- const days=data.days.slice(-7)
- return [['users','Пользователи'],['deposits','Пополнения'],['withdrawals','Выводы'],['balance','Баланс']].map(([key,title])=>{
-  const amounts=days.map(d=>key==='balance'?d.incoming-d.outgoing:d[key])
-  const today=amounts.at(-1),delta=key==='users'?today:today-amounts.at(-2)
-  const base=key==='balance'?data.balance-today:amounts.at(-2)
-  const diff=key==='balance'?today:delta
-  const label=key==='users'?'+'+number(today)+' сегодня':base>0?(diff>0?'+':'')+(100*diff/base).toLocaleString('ru',{maximumFractionDigits:1})+'%':diff?balanceLabel(diff)+' сегодня':'Без изменений'
-  const description=key==='users'?'Новые регистрации за сегодня, UTC':key==='balance'?'Изменение с начала дня, UTC':'Сегодня по сравнению со вчерашним днём, UTC'
-  const value=key==='users'?number(data.users):amountHTML(data[key]/3)
-  return '<a class="kpi" title="'+description+'" href="#'+(key==='users'||key==='balance'?'users':'payments')+'"><h2>'+icon(key)+title+'</h2><strong>'+value+'</strong><small class="'+(diff>0?'up':diff<0?'down':'')+'">'+label+'</small></a>'
- }).join('')
+const isoDate=ms=>new Date(ms).toISOString().slice(0,10)
+const dayLabel=d=>d.slice(0,10).split('-').reverse().join('.')
+const presets=[[1,'Сегодня'],[7,'7 дней'],[30,'30 дней'],[90,'90 дней'],[0,'Всё время']]
+let period={days:30}
+export async function report(root,client,valid,player=null,overview=null){
+ root.classList.add('report')
+ root.innerHTML=`
+ <div class="period">
+  <div class="presets"><b>${icon('calendar')}Период</b>${presets.map(([n,s])=>`<button data-days="${n}">${s}</button>`).join('')}</div>
+  <div class="calendar"><input type="date" aria-label="С даты">—<input type="date" aria-label="По дату">
+   <button class="clear-period" aria-label="Сбросить период" title="Сбросить период">${icon('reset')}</button>
+  </div>
+ </div>
+ <div class="work-card stats">
+  <div class="kpis"></div>
+  <div class="activity">
+   <div class="work-heading"><h2>${icon('clock')}Движение средств</h2>
+    <button class="csv" disabled title="Скачать CSV">${icon('export')}CSV</button>
+   </div>
+   <div class="period-info" role="status"></div>
+   <div class="keys"><span>Пополнения</span><span>Выводы</span></div>
+   <div class="diagram"></div>
+  </div>
+ </div>`
+ const find=s=>root.querySelector(s)
+ const [from,to]=root.querySelectorAll('input')
+ const buttons=root.querySelectorAll('[data-days]'),status=find('.period-info'),csv=find('.csv')
+ const kpis=find('.kpis'),chart=find('.diagram')
+ let seq=0
+ function metric(key,title,value,href){
+  const cell=document.createElement(href?'a':'div')
+  if(href)cell.href=href
+  cell.className='kpi'
+  cell.innerHTML='<h2>'+icon(key)+title+'</h2><strong>'+value+'</strong>'
+  kpis.append(cell)
+ }
+ async function load(p){
+  const id=++seq,today=isoDate(Date.now())
+  const start=p.days==null?p.start:p.days?isoDate(Date.now()-(p.days-1)*86400000):null
+  const end=p.days==null?p.end:today
+  from.max=to.max=today
+  from.value=start||'';to.value=end||''
+  for(const button of buttons)button.setAttribute('aria-pressed',String(+button.dataset.days===p.days))
+  csv.disabled=true
+  chart.replaceChildren();kpis.replaceChildren()
+  if(!end||end>today||start>end||start&&start<'2000-01-01'){
+   status.textContent='Проверь даты начала и конца периода'
+   return
+  }
+  period=p
+  status.textContent='Загрузка…'
+  const {data,error}=await client.rpc('shadrop_admin_flows',{start_day:start,end_day:end,player_id:player})
+  if(!valid()||id!==seq)return
+  if(error||!data?.points?.length){status.textContent='Не удалось загрузить период. Выбери его ещё раз.';return}
+  const points=data.points
+  const sum=key=>points.reduce((s,d)=>s+Number(d[key]),0)
+  const count=sum('operations')
+  const label=data.start===data.end?dayLabel(data.end):dayLabel(data.start)+' — '+dayLabel(data.end)
+  status.textContent=label+' · Операций '+number(count)
+  if(overview)metric('users','Всего игроков',number(overview.users),'#users')
+  metric('deposits','Пополнения',amountHTML(sum('incoming')/3),overview?'#payments':null)
+  metric('withdrawals','Выводы',amountHTML(sum('outgoing')/3),overview?'#payments':null)
+  if(overview)metric('balance','Баланс игроков',amountHTML(overview.balance/3),'#users')
+  else metric('payments','Разница',amountHTML((sum('incoming')-sum('outgoing'))/3))
+  const currency=document.getElementById('unit').value
+  const unitRate=convert(1/3)
+  if(!unitRate){status.textContent='Курс недоступен. Выбери другую валюту.';return}
+  graph(chart,points,data.unit,unitRate,currency)
+  csv.disabled=false
+  csv.onclick=()=>{
+   const value=x=>Number((x*unitRate).toFixed(6)).toString().replace('.',',')
+   const rows=points.map(d=>[d.d,value(d.incoming),value(d.outgoing),d.operations].join(';'))
+   const file=new Blob(['\ufeffДата;Пополнения '+currency+';Выводы '+currency+';Операции\r\n'+rows.join('\r\n')],{type:'text/csv;charset=utf-8'})
+   const a=document.createElement('a')
+   a.href=URL.createObjectURL(file)
+   a.download='SHADROP-'+data.start+'-'+data.end+'.csv'
+   a.click()
+   setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+  }
+ }
+ for(const button of buttons)button.onclick=()=>load({days:+button.dataset.days})
+ find('.clear-period').onclick=()=>load({days:30})
+ from.onchange=to.onchange=()=>load({start:from.value||null,end:to.value})
+ await load(period)
 }
-function graph(box,days){
- const group=box.querySelector('.plot'),caption=box.querySelector('.legend')
- const max=Math.max(1,...days.flatMap(d=>[d.incoming,d.outgoing]))
- group.replaceChildren()
- function info(d=days.at(-1)){
-  caption.textContent=d?d.d.split('-').reverse().join('.')+' · +'+balanceLabel(d.incoming)+' / −'+balanceLabel(d.outgoing):''
- }
- info()
- const width=700,step=width/days.length
+
+function graph(chart,points,unit,rate,currency){
+ const n=points.length
+ const max=Math.max(0,...points.flatMap(d=>[d.incoming,d.outgoing]))*rate
+ const power=10**Math.floor(Math.log10((max||5)/5))
+ const step=power*([1,1.5,2,2.5,3,4,5,6,8,10].find(v=>v*power*5>=max)||10)
+ const compact=new Intl.NumberFormat('ru',{notation:'compact',maximumSignificantDigits:3})
+ const suffix={USD:'$',RUB:'₽',XTR:'★',GRAM:'GRAM'}[currency]
+ const x=i=>1000*i/(n-1)
+ const height=value=>100-100*value*rate/(step*5)
+ const caption=d=>unit==='hour'?d.slice(11):unit==='month'?d.slice(5,7)+'.'+d.slice(2,4):dayLabel(d).slice(0,5)
  function line(key,color){
-  const ys=days.map(d=>98-d[key]/max*92)
-  let path='M'+step/2+' '+ys[0]
-  ys.forEach((y,i)=>{
-   const x=step*(i+.5)
-   if(i)path+=' C'+(x-step/2)+' '+ys[i-1]+' '+(x-step/2)+' '+y+' '+x+' '+y
-  })
-  return '<defs><linearGradient id="'+key+'" x2="0" y2="1"><stop stop-color="'+color+'" stop-opacity=".22"/><stop offset="1" stop-color="'+color+'" stop-opacity="0"/></linearGradient></defs><path d="'+path+' V102 H'+step/2+' Z" fill="url(#'+key+')"/><path d="'+path+'" stroke="'+color+'" stroke-width="2.4" vector-effect="non-scaling-stroke" fill="none"/>'
+  let y=height(points[0][key]),path='M0 '+y
+  for(let i=1;i<n;i++){
+   const prev=y,mid=(x(i-1)+x(i))/2
+   y=height(points[i][key])
+   path+=' C'+mid+' '+prev+' '+mid+' '+y+' '+x(i)+' '+y
+  }
+  return `<defs><linearGradient id="${key}" x2="0" y2="1"><stop stop-color="${color}" stop-opacity=".19"/><stop offset="1" stop-color="${color}" stop-opacity=".015"/></linearGradient></defs>
+   <path d="${path} V100 H0 Z" fill="url(#${key})"/><path d="${path}" stroke="${color}" stroke-width="1.8" vector-effect="non-scaling-stroke" fill="none"/>`
  }
- group.innerHTML='<svg class="lines" viewBox="0 0 700 104" preserveAspectRatio="none" aria-hidden="true">'+line('outgoing','#8995ff')+line('incoming','#ffcd00')+'</svg>'
- for(const [i,d] of days.entries()){
+ chart.innerHTML=`<div class="scale"></div><div class="grid-plot"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">${line('outgoing','#a492ff')}${line('incoming','#ffcd00')}</svg><div class="chart-tip" hidden><time></time><span></span><span></span></div></div>`
+ const grid=chart.lastElementChild,tip=grid.querySelector('.chart-tip')
+ for(let i=5;i>=0;i--){
+  const label=document.createElement('span')
+  label.textContent=compact.format(i*step)+(i===5?' '+suffix:'')
+  chart.firstElementChild.append(label)
+ }
+ const ticks=Math.min(n,14)
+ const show=Array.from({length:ticks},(_,i)=>Math.round(i*(n-1)/(ticks-1)))
+ const small=new Set(Array.from({length:6},(_,i)=>show[Math.round(i*(ticks-1)/5)]))
+ for(const [i,d] of points.entries()){
   const b=document.createElement('button')
   b.className='day'
-  b.setAttribute('aria-label',d.d+' зачислено '+balanceLabel(d.incoming)+', списано '+balanceLabel(d.outgoing))
-  const tick=document.createElement('span')
-  tick.textContent=days.length===7?d.d.slice(8)+'.'+d.d.slice(5,7):i%5===0||i===29?d.d.slice(8):''
-  b.append(tick)
-  b.style.setProperty('--in',(98-d.incoming/max*92)/104*100+'%')
-  b.style.setProperty('--out',(98-d.outgoing/max*92)/104*100+'%')
-  b.onfocus=b.onmouseenter=b.onclick=()=>info(d)
-  b.onblur=b.onmouseleave=()=>info()
-  group.append(b)
+  const when=unit==='day'?dayLabel(d.d):unit==='hour'?dayLabel(d.d)+' · '+caption(d.d):d.d.slice(5,7)+'.'+d.d.slice(0,4)
+  const incoming=balanceLabel(d.incoming),outgoing=balanceLabel(d.outgoing)
+  b.setAttribute('aria-label',when+' · Пополнения '+incoming+' · Выводы '+outgoing)
+  b.style.left=x(i)/10+'%'
+  b.style.width=100/(n-1)+'%'
+  b.style.setProperty('--in',height(d.incoming)+'%')
+  b.style.setProperty('--out',height(d.outgoing)+'%')
+  b.tabIndex=i===0?0:-1
+  b.onkeydown=e=>{
+   if(!['ArrowLeft','ArrowRight'].includes(e.key))return
+   e.preventDefault()
+   const next=e.key==='ArrowRight'?b.nextElementSibling:b.previousElementSibling
+   if(next?.classList.contains('day'))next.focus()
+  }
+  if(show.includes(i)){
+   const label=document.createElement('span')
+   if(small.has(i))label.className='small-tick'
+   label.textContent=caption(d.d)
+   b.append(label)
+  }
+  function inspect(){
+   grid.querySelector('.marked')?.classList.remove('marked')
+   b.classList.add('marked')
+   tip.firstChild.textContent=when
+   tip.children[1].textContent=incoming+' · Пополнения'
+   tip.children[2].textContent=outgoing+' · Выводы'
+   tip.hidden=false
+   const x0=grid.clientWidth*i/(n-1),w=tip.offsetWidth
+   tip.style.left=Math.max(0,Math.min(grid.clientWidth-w,x0+w+12>grid.clientWidth?x0-w-12:x0+12))+'px'
+   tip.style.top=Math.min(height(d.incoming),height(d.outgoing))<45?'54%':'6%'
+  }
+  b.onfocus=()=>{
+   grid.querySelector('button[tabindex="0"]').tabIndex=-1
+   b.tabIndex=0
+   inspect()
+  }
+  b.onmouseenter=b.onclick=inspect
+  b.onblur=b.onmouseleave=()=>{b.classList.remove('marked');tip.hidden=true}
+  grid.append(b)
  }
 }
 const labels={pending:'Ожидает',processing:'В работе',paid:'Выплачено',rejected:'Отклонена',cancelled:'Отменена'}
 async function queue(client,box,valid,all){
- box.innerHTML='<div class="work-heading"><h2>'+icon('withdrawals')+(all?'Заявки':'Последние заявки на вывод')+'</h2>'+(all?'<select aria-label="Статус"><option value="">Все статусы</option>'+Object.entries(labels).map(([v,l])=>'<option value="'+v+'">'+l+'</option>').join('')+'</select>':'<a href="#withdrawals">Все '+icon('right')+'</a>')+'</div><div class="scroll"><table><thead><tr><th>Пользователь</th><th>Сумма</th><th>Способ</th><th>Дата</th><th>Статус</th></tr></thead><tbody></tbody></table></div><div class="zero"></div><div class="pager"></div>'
- const filter=box.querySelector('select'),body=box.querySelector('tbody'),empty=box.querySelector('.zero'),pager=box.querySelector('.pager')
+ box.innerHTML='<div class="work-heading"><h2>'+icon('withdrawals')+(all?'Заявки':'Последние заявки на вывод')+'</h2>'+(all?'<select aria-label="Статус"><option value="">Все статусы</option>'+Object.entries(labels).map(([v,l])=>'<option value="'+v+'">'+l+'</option>').join('')+'</select>':'<a href="#withdrawals">Все '+icon('right')+'</a>')+'</div><div class="scroll"><table><thead><tr><th>Пользователь</th><th>Сумма</th><th>Способ</th><th>Дата</th><th>Статус</th></tr></thead><tbody></tbody></table></div><div class="zero"></div>'
+ const filter=box.querySelector('select'),body=box.querySelector('tbody'),empty=box.querySelector('.zero')
+ const pager=all?pagination(box,load):null
  let seq=0
  async function load(page){
-  const n=++seq,size=all?20:5
-  let query=client.from('shadrop_withdrawals').select('id,telegram_id,amount_thirds,method,created_at,status,shadrop_players(first_name,username,photo_url)').order('created_at',{ascending:false}).order('id',{ascending:false})
+  const n=++seq,size=all?pager.size:5
+  let query=client.from('shadrop_withdrawals').select('id,telegram_id,amount_thirds,method,created_at,status,shadrop_players(first_name,username,photo_url)',all?{count:'exact'}:{}).order('created_at',{ascending:false}).order('id',{ascending:false})
   if(filter?.value)query=query.eq('status',filter.value)
-  const {data,error}=await query.range(page*size,(page+1)*size)
+  const {data,error,count}=await query.range(page*size,(page+1)*size-1)
   if(!valid()||seq!==n)return
-  body.replaceChildren();pager.replaceChildren()
+  if(!error&&page&&!data.length)return load(0)
+  body.replaceChildren()
+  pager?.show(page,error?0:count)
   box.querySelector('.scroll').hidden=!data?.length
   empty.hidden=!!data?.length
   empty.innerHTML=icon('empty')+(error?'Не удалось загрузить заявки':'Заявок пока нет')
@@ -93,10 +215,6 @@ async function queue(client,box,valid,all){
    const tag=document.createElement('span')
    tag.textContent=labels[item.status];tag.className='badge '+item.status
    tr.insertCell().append(tag)
-  }
-  if(all)for(const [ok,title,index] of [[page>0,'Назад',page-1],[data.length>size,'Далее',page+1]]){
-   if(!ok)continue
-   const b=document.createElement('button');b.textContent=title;b.onclick=()=>load(index);pager.append(b)
   }
  }
  if(filter)filter.onchange=()=>load(0)
@@ -119,19 +237,8 @@ export async function overview(client,valid,all){
     ${tasks.map(([key,title,count])=>`<a href="#${key}">${icon(key)}${title}<b class="${count?'pending':''}">${number(count??0)}</b>${icon('right')}</a>`).join('')}
    </div>
   </div>
-  <div class="work-card stats">
-   <div class="kpis">${metrics(data)}</div>
-   <div class="activity">
-    <div class="work-heading"><h2>Движение средств</h2>
-     <select aria-label="Период"><option value="7">7 дней</option><option value="30">30 дней</option></select>
-    </div>
-    <div class="keys"><span>Зачисления</span><span>Списания</span><span class="legend"></span></div>
-    <div class="plot"></div>
-   </div>
-  </div>`
+  <div class="home-report"></div>`
  root.append(box)
- const select=root.querySelector('select')
- select.onchange=()=>graph(root,data.days.slice(-Number(select.value)))
- select.onchange()
+ report(root.querySelector('.home-report'),client,valid,null,data)
  await queue(client,box,valid,false)
 }
