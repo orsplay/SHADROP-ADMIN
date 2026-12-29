@@ -1,5 +1,5 @@
-import {portrait,balanceLabel} from './players.js?v=nftrow1'
-import {icon} from './overview.js?v=nftrow1'
+import {portrait,balanceLabel} from './players.js?v=giftfee1'
+import {icon} from './overview.js?v=giftfee1'
 
 const kinds={gift_in:'Внос подарка',gift_out:'Вывод подарка',nft_in:'Внос NFT',nft_out:'Вывод NFT',admin_credit:'Начисление',deposit:'Пополнение',sale:'Продажа подарка',win:'Выигрыш',stake:'Ставка',level_reward:'Награда уровня',withdrawal:'Вывод',withdraw:'Вывод',gift:'Выдача подарка',gift_win:'Выигрыш NFT',gift_stake:'Ставка подарком',gram_in:'Ввод GRAM',gram_out:'Вывод GRAM',stars_out:'Вывод звёзд',stars_in:'Ввод звёзд'}
 const states={paid:'Выполнено',pending:'Ожидает',processing:'В работе',rejected:'Отклонено',cancelled:'Отменено'}
@@ -76,7 +76,7 @@ function player(t){
 }
 function method(t){
  const m=el('span','tx-method')
- if(t.category==='gift'||(t.kind==='nft_in'&&t.item)){
+ if(t.category==='gift'||(['nft_in','nft_out'].includes(t.kind)&&t.item)){
   if(t.image?.startsWith('catalog_export/')){
    const art=image('https://shadrop.com/'+t.image)
    art.onerror=()=>art.remove()
@@ -98,6 +98,33 @@ function amount(t){
  const b=el('strong',t.amount<0?'negative':'positive',t.amount<0?'−':'+')
  b.append(t.kind==='nft_in'?money(Math.abs(t.amount)):t.category==='gift'||t.unit==='NFT'?(t.method?.toUpperCase()==='GIFT'?'1 подарок':'1 шт.'):money(Math.abs(t.amount)))
  return b
+}
+async function giftPayout(dialog,t,client,refresh){
+ const panel=el('section','payout-panel')
+ dialog.append(panel)
+ async function run(decision){
+  if(decision==='paid'&&!confirm('Подарок уже передан получателю в Telegram? Эта кнопка только закрывает заявку.'))return
+  panel.replaceChildren(el('small','','Загрузка…'))
+  const {data:p,error}=await client.rpc('shadrop_manage_nft',{wid:Number(t.ref.slice(1)),decision})
+  if(decision!=='show')refresh()
+  if(!dialog.open)return
+  if(error){panel.replaceChildren(el('small','','Нет доступа или статус изменился. Обновите список.'));return}
+  panel.replaceChildren(el('strong','',t.item+' · '+states[p.status]))
+  const field=(title,value)=>panel.append(el('small','',title),el('code','',String(value)))
+  field('Telegram ID получателя',p.recipient)
+  if(p.slug)field('Исходный NFT',p.slug)
+  field('Комиссия 25 Telegram Stars · ID платежа',p.charge)
+  if(p.refunded||p.status==='rejected'){
+   panel.append(el('small','',p.refunded?'Комиссия возвращена. Проверьте выдачу.':'Предмет недоступен. Проверьте возврат комиссии вручную.'))
+   return
+  }
+  if(!['pending','processing'].includes(p.status))return
+  const started=p.status==='processing'
+  const button=el('button','approve',started?'Подтвердить передачу':'Взять в работу')
+  button.onclick=()=>run(started?'paid':'approve')
+  panel.append(el('small','',started?'Проверьте историю Telegram и ID получателя. Передайте подарок вручную один раз.':'Сначала возьмите заявку в работу.'),button)
+ }
+ await run('show')
 }
 async function payoutPanel(dialog,t,client,refresh){
  const panel=el('section','payout-panel'),note=el('small','','Загрузка заявки…')
@@ -181,6 +208,7 @@ export function details(t,team,client,refresh){
  d.querySelector('a').onclick=()=>d.close()
  d.onclose=()=>d.remove()
  document.body.append(d);d.showModal()
+ if(team&&client&&t.kind==='nft_out'&&/^W\d+$/.test(t.ref))giftPayout(d,t,client,refresh)
  if(team&&client&&t.method==='GRAM'&&/^W\d+$/.test(t.ref))payoutPanel(d,t,client,refresh)
 }
 function assetSummary(client,team,root,valid){

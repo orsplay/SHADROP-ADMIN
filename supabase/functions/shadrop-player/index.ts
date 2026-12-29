@@ -146,17 +146,23 @@ const reply=(body:unknown,status=200)=>Response.json(body,{status,headers})
   }
   const terms=Deno.env.get("SHADROP_STARS_TERMS_URL")||""
   const starsReady=Deno.env.get("SHADROP_STARS_ENABLED")==="true"&&/^https:\/\/shadrop\.com\/[a-zA-Z0-9._/-]+$/.test(terms)
-  if(!identity&&body.cmd?.action==="stars_invoice"){
-   const amount=body.cmd.amount
+  if(!identity&&(body.cmd?.action==="stars_invoice"||body.cmd?.action==="nft_invoice")){
+   const delivery=body.cmd.action==="nft_invoice"
+   const amount=delivery?25:body.cmd.amount
    const token=Deno.env.get("SHADROP_AVATAR_BOT_TOKEN")
    if(!token||!starsReady||body.cmd.terms!==terms||(body.cmd.confirmInTelegram!==true&&body.cmd.accepted!==true)||
       !Number.isSafeInteger(amount)||amount<10||amount>10000)return reply({error:"disabled"},409)
-   const {data:payload,error}=await db.rpc("shadrop_stars",{op:"create",session_key:hash,amount})
-   if(error||!payload)return reply({error:"invoice"},409)
+   const {data,error}=delivery
+    ?await db.rpc("shadrop_player_request",{session_hash:hash,identity_data:null,cmd:body.cmd})
+    :await db.rpc("shadrop_stars",{op:"create",session_key:hash,amount})
+   if(error||!data||(delivery&&(!data.id||data.fee!==25)))return reply({error:"invoice"},409)
+   const payload=delivery?"gift:"+data.id:data
    const result=await fetch("https://api.telegram.org/bot"+token+"/createInvoiceLink",{
     method:"POST",headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout(8000),
-    body:JSON.stringify({title:"SHADROP",description:"Пополнение баланса на "+amount+" ★. Подтверждая оплату, вы принимаете соглашение SHADROP (Профиль → Соглашение, раздел 7). Вывод недоступен.",
-     payload,currency:"XTR",provider_token:"",prices:[{label:"Баланс SHADROP",amount}]})
+    body:JSON.stringify({title:"SHADROP",description:delivery
+     ?"Вывод «"+String(data.name).slice(0,100)+"» на ваш аккаунт Telegram. Ручная выдача. После оплаты отменить заявку нельзя. Комиссия не пополняет баланс. Соглашение SHADROP, раздел 7."
+     :"Пополнение баланса на "+amount+" ★. Подтверждая оплату, вы принимаете соглашение SHADROP (Профиль → Соглашение, раздел 7).",
+     payload,currency:"XTR",provider_token:"",prices:[{label:delivery?"Вывод подарка":"Баланс SHADROP",amount}]})
    }).then(r=>r.json()).catch(()=>null)
    if(!result?.ok)return reply({error:"invoice"},503)
    return reply({url:result.result})

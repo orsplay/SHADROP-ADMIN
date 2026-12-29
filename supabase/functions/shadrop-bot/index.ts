@@ -36,12 +36,14 @@ Deno.serve(async req=>{
     const bill=check??payment??refund
     const payer=refund?msg?.chat?.id:check?.from?.id??msg?.from?.id
     const event_key=check?.id??bill.telegram_payment_charge_id
+    const delivery=typeof bill.invoice_payload==="string"&&bill.invoice_payload.startsWith("gift:")
+    const payload=delivery?bill.invoice_payload.slice(5):bill.invoice_payload
     let valid=false
     if(bill.currency==="XTR"&&Number.isSafeInteger(payer)&&Number.isSafeInteger(bill.total_amount)&&
-       typeof event_key==="string"&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(bill.invoice_payload)&&
+       typeof event_key==="string"&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(payload)&&
        (!check||Deno.env.get("SHADROP_STARS_ENABLED")==="true")){
-      const {data,error}=await db.rpc("shadrop_stars",{op:check?"checkout":refund?"refund":"paid",
-        amount:bill.total_amount,payload:bill.invoice_payload,payer,event_key})
+      const {data,error}=await db.rpc(delivery?"shadrop_delivery_payment":"shadrop_stars",{op:check?"checkout":refund?"refund":"paid",
+        amount:bill.total_amount,payload,payer,event_key})
       if(error&&!check)return new Response(null,{status:503})
       valid=!error&&data===true
     }
