@@ -1,4 +1,4 @@
-import {economy} from './economy.js?v=1'
+import {economy,balances} from './economy.js?v=2'
 import {payments,dropdown} from './payments.js?v=giftfee1'
 import {overview,icon} from './overview.js?v=giftfee1'
 import {loadPlayers,portrait,balanceLabel} from './players.js?v=giftfee1'
@@ -7,7 +7,7 @@ import {key,url} from './project.js?v=49968e0-1'
 const client=createClient(url,key,{auth:{persistSession:true,storageKey:"shadrop-admin-auth-v1",autoRefreshToken:true,detectSessionInUrl:false}})
 const el=id=>document.getElementById(id)
 
-const pages={economy:'Экономика',project:'Настройки проекта',home:'Обзор',users:'Пользователи',payments:'Транзакции',gifts:'Инвентарь',support:'Поддержка',staff:'Сотрудники',settings:'Профиль',withdrawals:'Выводы',banners:'Баннеры'}
+const pages={economy:'Управление бонусами',project:'Настройки проекта',home:'Обзор',users:'Пользователи',payments:'Транзакции',gifts:'Инвентарь',support:'Поддержка',staff:'Сотрудники',settings:'Профиль',withdrawals:'Выводы',banners:'Баннеры'}
 let member=null, version=0
 function reset(message=''){
  version++
@@ -72,8 +72,8 @@ async function render(){
  const view=Object.hasOwn(pages,key)&&(owner||!['staff','project','economy'].includes(key))?key:'home'
  el('dashboard').dataset.view=view
  el('title').textContent=pages[view]
- el('links').innerHTML=['users','payments','economy','gifts','support','staff','settings'].filter(id=>owner||!['staff','economy'].includes(id)).map(id=>
- '<a href="#'+id+'" '+(view===id?'aria-current="page"':'')+'>'+navIcon(id)+'<span>'+pages[id]+'</span><small>'+({users:'Игроки',payments:'Операции',economy:'Финансы',gifts:'Предметы',staff:'Команда',support:'Чаты'}[id]||pages[id])+'</small>'+'</a>').join('')
+ el('links').innerHTML=['users','payments','gifts','support','staff','settings'].filter(id=>owner||id!=='staff').map(id=>
+ '<a href="#'+id+'" '+((view===id||view==='economy'&&id==='settings')?'aria-current="page"':'')+'>'+navIcon(id)+'<span>'+pages[id]+'</span><small>'+({users:'Игроки',payments:'Операции',gifts:'Предметы',staff:'Команда',support:'Чаты'}[id]||pages[id])+'</small>'+'</a>').join('')
  for(const node of document.querySelectorAll('[data-pages]'))node.hidden=!node.dataset.pages.split(' ').includes(view)
  el('team').hidden=view!=='staff'
  if(view!=='staff'){
@@ -90,13 +90,14 @@ async function render(){
  await loadPlayers(client,view,valid,owner,actionForm)
  if(!valid())return
  try{
-  if(view==='economy'&&owner)await economy(client,el('ops'),valid,team)
+  if(view==='economy'&&owner)await economy(client,el('ops'),valid)
   if(view==='payments')await payments(client,valid,undefined,owner?team:null)
   if(view==='support')await inbox(valid)
   if(view==='project'&&owner)await project(client,el('ops'),valid,dropdown)
   if(view==='settings')await settings(owner,valid)
   if(view==='home'||view==='withdrawals'){
    await overview(client,valid,view==='withdrawals')
+   if(valid()&&view==='home'&&owner)balances(client,el('ops'),valid,team)
    if(valid())for(const select of el('ops').querySelectorAll('select'))dropdown(select)
   }
  }catch{if(valid())el('status').textContent='Ошибка подключения. Повторите позже.'}
@@ -259,7 +260,9 @@ async function settings(owner,valid){
  avatarEditor(panel)
  if(owner){
   const link=node('a','Настройки проекта','project-link')
-  link.href='#project';panel.prepend(link)
+  const rewards=node('a','Управление бонусами','project-link')
+  rewards.href='#economy'
+  link.href='#project';panel.prepend(link,rewards)
  }
 }
 const labels={open:'Открыта',progress:'В работе',waiting:'Ждём игрока',closed:'Закрыта'}
@@ -544,7 +547,6 @@ function avatarEditor(panel){
 }
 function navIcon(id){
  const paths={
-  economy:'M2 12h5v9H2zM10 7h5v14h-5zM18 2h5v19h-5z',
   users:'M8 3a4.5 4.5 0 1 1 0 9 4.5 4.5 0 1 1 0-9M1 21v-2a7 6 0 0 1 14 0v2zM14 4a4 4 0 1 1 0 7 7 7 0 0 0 0-7M15 13q8-1 8 8h-6q1-5-2-8',
   payments:'M2 6h13V2l7 5.5-7 5.5V9H2zM22 18H9v4l-7-5.5L9 11v4h13z',
   gifts:'M2 8h9v5H2zm11 0h9v5h-9zM4 14h7v8H4zm9 0h7v8h-7zM12 7C-2 8 8-6 12 5c4-11 14 3 0 2M10 6Q6 1 6 5Q6 6 10 6M14 6Q18 1 18 5Q18 6 14 6',

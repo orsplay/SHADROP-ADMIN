@@ -15,37 +15,56 @@ const value=(c,[k,,,i])=>i==null?c[k]:c[k][i]
 const diff=(a,b)=>groups.flatMap(([title,,fields])=>fields.filter(f=>value(a,f)!==value(b,f)).map(f=>
  '<li><span>'+title+' · '+f[1]+'</span><b>'+fmt(value(a,f))+' → '+fmt(value(b,f))+' '+f[2]+'</b></li>')).join('')
 
-export async function economy(client,root,valid,team){
+export function balances(client,root,valid,team){
+ const panel=document.createElement('div')
+ panel.className='work-card funds'
+ panel.innerHTML=`<div class="funds-head"><h2>Балансы</h2><span role="status"></span><button type="button" aria-label="Обновить балансы"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 6v5h-5M20 11a8 8 0 1 0-2 7"/></svg></button></div>
+  <div class="funds-values"></div>
+  <details hidden><summary>Подробнее</summary><div class="funds-breakdown"></div></details>`
+ const kpis=root.querySelector('.kpis')
+ kpis.after(panel)
+ const refresh=panel.querySelector('button'),status=panel.querySelector('[role=status]'),details=panel.querySelector('details')
+ async function load(){
+  refresh.disabled=true
+  status.textContent='Обновляем…'
+  try{
+   const [r,a,b]=await Promise.allSettled([client.rpc('shadrop_economy'),client.rpc('shadrop_asset_summary'),team({action:'stars_report'})])
+   if(!valid())return
+   const data=r.value?.data,assets=a.value?.data,stars=b.value?.balance,gram=assets?.balance
+   const total=data?(data.players.available+data.reserved+data.payouts)/3:null
+   const value=(label,n,u)=>'<div><span>'+label+'</span><b>'+unit(n,u)+'</b></div>'
+   panel.querySelector('.funds-values').innerHTML=value('Stars бота',stars)+value('Кошелёк GRAM',gram==null?null:gram/1e9,'gramm')+value('Всего у игроков',total)
+   const missing=[stars==null?'Stars':'',gram==null?'GRAM':'',!data?'игроки':''].filter(Boolean)
+   status.textContent=missing.length?'Нет данных · '+missing.join(', '):new Date(data.at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})
+   details.hidden=!data
+   if(!data)return
+   kpis.classList.add('funds-kpis')
+   panel.querySelector('.funds-breakdown').innerHTML=`
+    <div><h3>Средства проекта</h3>
+     ${value('Заявки на вывод',assets?.pending==null?null:assets.pending/1e9,'gramm')}
+     <p>Остатки до выплат. Часть Stars может быть временно недоступна к выводу.</p></div>
+    <div><h3>Игроки · ${fmt(data.players.count)}</h3>
+     ${value('На балансах',data.players.available/3)}
+     ${value('В стейкинге',data.reserved/3)}
+     ${value('На выводе',data.payouts/3)}</div>
+    <div><h3>Вне общей суммы</h3>
+     ${value('Инвентарь · '+fmt(data.inventory.count)+' шт.',data.inventory.stars)}
+     ${value('Доход от стейкинга',data.income/3000)}</div>`
+  }finally{refresh.disabled=false}
+ }
+ refresh.onclick=load
+ load()
+}
+
+export async function economy(client,root,valid){
  root.hidden=false
  root.innerHTML=`<div class="eco">
-  <div class="ec-head"><span role="status">Загружаем остатки…</span><button type="button">Обновить</button></div>
-  <div class="ec-bal"></div>
+  <div class="ec-head"><a href="#settings">‹ Профиль</a><span role="status">Загружаем настройки…</span><button type="button">Обновить</button></div>
   <div class="ec-main"><div><h2>Бонусы</h2><form></form></div>
   <div class="ec-history"><h2>Изменения</h2><div class="ec-log"></div></div></div>
  </div>`
  const page=root.firstElementChild,find=s=>page.querySelector(s),form=find('form'),status=find('[role=status]'),refresh=find('button')
- let model,snapshot,busy=false
- function balances(data,assets,stars){
-  const reserved=data.reserved/3,payouts=data.payouts/3,available=data.players.available/3
-  const row=(name,amount)=>'<div><span>'+name+'</span><b>'+amount+'</b></div>'
-  find('.ec-bal').innerHTML=`
-   <article><h3>Средства проекта</h3>
-    <div class="ec-funds"><div>Telegram Stars<strong>${unit(stars?.balance)}</strong></div>
-    <div>GRAM-кошелёк<strong>${unit(assets?.balance==null?null:assets.balance/1e9,'gramm')}</strong></div></div>
-    ${row('Заявки на вывод GRAM',unit(assets?.pending==null?null:assets.pending/1e9,'gramm'))}
-    <p>${[stars?.balance==null?'Баланс бота недоступен.':'',assets?.balance==null?'Нет свежих данных кошелька.':''].join(' ')||''} Остатки до выплат. Часть Stars может быть недоступна к выводу.</p>
-   </article>
-   <article><h3>Балансы игроков <small>${fmt(data.players.count)} аккаунтов</small></h3>
-    <strong>${unit(available+reserved+payouts)}</strong>
-    ${row('Доступно на балансах',unit(available))}
-    ${row('Резерв стейкинга',unit(reserved))}
-    ${row('Резерв вывода GRAM',unit(payouts))}
-   </article>
-   <article class="ec-other"><h3>Отдельно от балансов</h3>
-    ${row('Оценка инвентаря · '+fmt(data.inventory.count)+' шт.',unit(data.inventory.stars))}
-    ${row('Доход стейкинга к получению',unit(data.income/3000))}
-   </article>`
- }
+ let model,busy=false
  function settings(data){
   model=data
   const active=(idx,fields)=>{
@@ -76,12 +95,10 @@ export async function economy(client,root,valid,team){
   form.inert=true
   status.textContent='Обновляем…'
   try{
-   const [r,a,b]=await Promise.allSettled([client.rpc('shadrop_economy'),client.rpc('shadrop_asset_summary'),team({action:'stars_report'})])
+   const {data,error}=await client.rpc('shadrop_economy')
    if(!valid())return
-   if(!r.value?.data)throw Error()
-   settings(r.value.data)
-   snapshot=model.at
-   balances(model,a.value?.data,b.value)
+   if(error||!data)throw Error()
+   settings(data)
    status.textContent='Обновлено '+time(model.at)
   }catch{status.textContent='Не удалось обновить данные'}
   finally{form.inert=false;busy=refresh.disabled=false}
@@ -115,7 +132,7 @@ export async function economy(client,root,valid,team){
     if(error||!data)throw error
     settings(data)
     refresh.disabled=false
-    status.textContent='Сохранено '+time(data.at)+' · остатки на '+time(snapshot)
+    status.textContent='Сохранено '+time(data.at)
     dialog.close()
    }catch(err){
     dialog.querySelector('p').textContent=err?.message==='stale'?'Настройки уже изменились. Сбросьте правки и обновите страницу.':'Не удалось подтвердить сохранение. Проверьте историю изменений.'

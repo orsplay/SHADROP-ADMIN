@@ -1,21 +1,13 @@
 .eco,.ec-review{font:500 14px/1.45 Onest,sans-serif;color:#f5f6fb;min-width:0;font-variant-numeric:tabular-nums}
 .eco img,.ec-review img{width:1.15em;height:1.15em;vertical-align:-.2em;object-fit:contain}
-.eco p,.eco small,.eco time,.ec-head,.ec-funds{color:#9ba6bc;font:500 13px/1.45 Onest;margin:0}
-.ec-head,.ec-bal h3,.ec-bal article>div,.eco summary,.ec-actions,.ec-review div,.ec-review li{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.eco p,.eco small,.eco time,.ec-head{color:#9ba6bc;font:500 13px/1.45 Onest;margin:0}
+.ec-head,.eco summary,.ec-actions,.ec-review div,.ec-review li{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .ec-head{margin-bottom:14px}
-.ec-bal,.ec-main,.ec-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.ec-bal article,.ec-log,.eco details,.ec-review{background:#161b25;border:0;border-radius:20px;padding:22px}
-.ec-bal article{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start}
-.ec-bal article>div:not(.ec-funds){color:#a5afc3}
-.ec-bal b,.ec-bal strong,.ec-review b,.eco summary b{color:#fff;white-space:nowrap}
+.ec-main,.ec-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.ec-log,.eco details,.ec-review{background:#161b25;border:0;border-radius:20px;padding:22px}
+.ec-review b,.eco summary b{color:#fff;white-space:nowrap}
 .eco h3,.eco h2,.ec-review h2{color:#fff;font:650 16px Unbounded;margin:0}
 .eco h2,.ec-review h2{margin:0 0 16px;font-size:19px}
-.ec-bal strong{display:block;font:650 clamp(20px,2.1vw,30px) Unbounded;padding:0;letter-spacing:-.04em}
-.ec-bal .ec-funds{justify-content:flex-start;gap:30px;flex-wrap:wrap;margin:8px 0}
-.ec-funds strong{margin-top:5px}
-.ec-other{grid-column:1/-1;grid-template-columns:auto 1fr 1fr;align-items:center}
-.ec-other h3{font-size:13px;color:#a5afc3}
-.ec-other div{border-left:1px solid #303747;padding-left:18px}
 .ec-main{grid-template-columns:minmax(0,1.7fr) minmax(270px,1fr);margin-top:30px;gap:22px}
 .eco form{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:0;padding:0;background:none}
 .eco details{margin:0;padding:0 19px;border-radius:16px}
@@ -42,21 +34,52 @@
 .ec-review::backdrop{background:#070910bb;backdrop-filter:blur(4px)}
 .ec-review li{padding:12px 0;border-bottom:1px solid #292f3e}
 .ec-review p{color:#ffb891;margin:16px 0}
-@media(max-width:980px){.ec-bal .ec-other{grid-template-columns:1fr}.ec-other div{border:0;padding:0}.ec-actions{bottom:94px}}
-@media(max-width:760px){.ec-bal,.ec-main{grid-template-columns:1fr;gap:12px}.ec-bal article,.ec-log{padding:16px}.eco h3{font-size:14px}.ec-bal .ec-funds{gap:16px}.ec-fields{gap:10px}.ec-history{margin-top:12px}.eco button{font-size:13px;padding:11px 13px}.ec-head,.eco small{font-size:12px}.ec-actions{gap:4px;padding:6px}.ec-bal b{font-size:13px}}
+@media(max-width:980px){.ec-actions{bottom:94px}}
+@media(max-width:760px){.ec-main{grid-template-columns:1fr;gap:12px}.ec-log{padding:16px}.eco h3{font-size:14px}.ec-fields{gap:10px}.ec-history{margin-top:12px}.eco button{font-size:13px;padding:11px 13px}.ec-head,.eco small{font-size:12px}.ec-actions{gap:4px;padding:6px}}
 
 
-.eco .ec-bal article>div:not(.ec-funds){flex-wrap:wrap;row-gap:2px}
-.eco .ec-bal strong{overflow-wrap:anywhere;white-space:normal}
-.eco .ec-bal h3{flex-wrap:wrap;row-gap:3px}
-.eco .ec-bal h3 small{white-space:nowrap}
 .eco .ec-log ul{display:block}
 .eco .ec-log li b{font:650 15px Onest}
-@media(min-width:981px){.eco .ec-bal .ec-other{grid-template-columns:auto 1fr 1fr}}
 
 .eco p.ec-current{color:#ffcd00;margin-bottom:6px}
-@media(min-width:821px) and (max-width:1010px){
- #dashboard #links:has(a[href="#economy"]) a{flex-direction:column;padding:6px 3px;font-size:7px;gap:3px}
- #dashboard #links:has(a[href="#economy"]) a span{display:none}
- #dashboard #links:has(a[href="#economy"]) a small{display:block;font:650 7px Unbounded}
+
+.ec-head a{color:#ffcd00;text-decoration:none;font-weight:650}
+.ec-head{flex-wrap:wrap}
+.ec-head span{margin-left:auto}
+.funds-kpis,.funds-values,.funds-breakdown{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.funds-kpis .kpi:last-child{display:none}
+.funds{padding:18px 22px 14px;font:550 14px Onest}
+.funds-head,.funds-breakdown>div>div{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.funds-head span{color:#97a2ba;font-size:12px;margin-left:auto}
+.funds-head button{display:grid;place-items:center;background:#252b38;color:#f5f6fb;border:0;border-radius:50%;width:30px;height:30px;padding:0}
+.funds-head button:disabled{opacity:.5}
+.funds-values{margin:14px 0 18px}
+.funds-values>div+div{padding-left:22px;border-left:1px solid #2a303d}
+.funds span,.funds p{color:#a6b0c5}
+.funds b{display:inline-flex;align-items:center;gap:.22em;color:white;font:650 13px Onest;white-space:nowrap}
+.funds img{width:1.08em;height:1.08em}
+.funds-values b{display:flex;margin-top:6px;font:650 clamp(20px,2.1vw,28px) Unbounded;letter-spacing:-.04em}
+.funds details{border:0;border-top:1px solid #2a303d;border-radius:0;background:none;margin:0;padding:0}
+.funds summary{display:flex;align-items:center;justify-content:center;gap:9px;color:#b5bfd3;font:600 13px Onest;list-style:none;padding:12px 0 0}
+.funds summary::-webkit-details-marker{display:none}
+.funds summary:after{content:'';border:solid currentColor;border-width:0 1.5px 1.5px 0;width:6px;height:6px;transform:rotate(45deg);margin-bottom:3px}
+.funds details[open] summary:after{transform:rotate(225deg);margin:3px 0 0}
+.funds-breakdown{margin:18px 0 6px;font-size:13px}
+.funds-breakdown h3{margin:0 0 12px;font:650 14px Onest}
+.funds-breakdown>div>div{margin:8px 0;flex-wrap:wrap;row-gap:2px}
+.funds p{font:500 12px/1.45 Onest;margin:8px 0 0}
+@media(max-width:760px){
+ .funds{padding:14px 16px}
+ .funds-kpis,.funds-values{gap:9px}
+ .funds-kpis .kpi{padding:11px 8px}
+ .funds-kpis .kpi h2{font-size:clamp(8px,2.25vw,11px)}
+ .funds-kpis .kpi strong{font-size:clamp(13px,3.8vw,20px)}
+ .funds-kpis .kpi svg{display:none}
+ .funds-values,.funds-breakdown{grid-template-columns:1fr}
+ .funds-values>div{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+ .funds-values>div+div{border:0;padding-left:0}
+ .funds-values b{font-size:16px;margin:0}
+ .funds-values>div:last-child{border-top:1px solid #2a303d;padding-top:12px;margin-top:4px}
+ .funds-values{gap:12px}
+ .funds-breakdown{gap:8px}
 }
