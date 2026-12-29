@@ -25,7 +25,13 @@ async function tick({wallet,keys,token}){
   !Number.isSafeInteger(offer.nano)||offer.nano<100000000||offer.nano+50000000>funds||!Number.isSafeInteger(offer.id)||
   !/^SD-[0-9a-f-]{36}$/.test(offer.memo))throw Error('unexpected offer');
  await wait(1400);
- const seqno=state.state==='active'?await client.open(wallet).getSeqno():0;
+ // W5 getSeqno() queries account state again, immediately followed by a rate-limited RPC.
+ let seqno=0;
+ if(state.state==='active'){
+  seqno=(await client.runMethod(wallet.address,'seqno')).stack.readNumber();
+  if(!Number.isSafeInteger(seqno)||seqno<0||seqno>0xffffffff)throw Error('seqno');
+  await wait(1400);
+ }
  const job=await request(token,funds,offer.id);
  if(!job)return;
  for(const k of ['id','sender','recipient','nano','memo'])if(offer[k]!==job[k])throw Error('changed');
