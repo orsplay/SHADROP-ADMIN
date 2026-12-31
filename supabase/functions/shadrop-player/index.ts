@@ -38,7 +38,19 @@ async function validate(raw:string){
  const ref=params.get("start_param")
  const chat=ref && /^ref_[a-f0-9-]{36}$/.test(ref)?await taskProfile(u.id,2000):null
  const tgLevel=Number.isSafeInteger(chat?.rating?.level)?chat.rating.level:null
- return {tid:u.id,ref,premium:u.is_premium===true,tgLevel,uname:u.username||null,fname:u.first_name,photo:u.photo_url?.startsWith("https://")?u.photo_url:null,fingerprint}
+ const publicNft=tgLevel>=2 && u.is_premium!==true && await hasVisibleNft(u.id)
+ return {tid:u.id,ref,publicNft,premium:u.is_premium===true,tgLevel,uname:u.username||null,fname:u.first_name,photo:u.photo_url?.startsWith("https://")?u.photo_url:null,fingerprint}
+}
+async function hasVisibleNft(pid:number){
+ const token=Deno.env.get("SHADROP_AVATAR_BOT_TOKEN")
+ if(!token)return false
+ const data=await fetch("https://api.telegram.org/bot"+token+"/getUserGifts",{
+  method:"POST",headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout(2500),
+  body:JSON.stringify({user_id:pid,exclude_unlimited:true,exclude_limited_upgradable:true,exclude_limited_non_upgradable:true,limit:10})
+ }).then(r=>r.json()).catch(()=>null)
+ return data?.ok===true && Array.isArray(data.result?.gifts) &&
+  data.result.gifts.some((g:{type:string;is_saved?:boolean;gift?:{name?:string}})=>
+    g.type==="unique" && g.is_saved!==false && !!g.gift?.name)
 }
 async function promoSubscription(pid:number){
  const token=Deno.env.get("SHADROP_AVATAR_BOT_TOKEN")
