@@ -1,5 +1,5 @@
 import {editPermissions} from './permissions.js?v=1'
-import {journal} from './journal.js?v=2'
+import {journal} from './journal.js?v=daily1'
 import {broadcasts} from './broadcasts.js?v=2'
 import {analytics} from './analytics.js?v=2'
 import {promos} from './promos.js?v=1'
@@ -8,7 +8,7 @@ import {economy,balances} from './economy.js?v=ui2'
 import {payments,dropdown,repricePayments} from './payments.js?v=ui6'
 import {overview,icon} from './overview.js?v=ui6'
 import {rates,numberIn,symbols,label as currencyLabel} from './money.js?v=2'
-import {loadPlayers,portrait} from './players.js?v=ui6'
+import {loadPlayers,portrait} from './players.js?v=daily1'
 import {createClient} from './supabase.js?v=2.120.1'
 import {key,url} from './project.js?v=49968e0-1'
 const client=createClient(url,key,{auth:{persistSession:true,storageKey:"shadrop-admin-auth-v1",autoRefreshToken:true,detectSessionInUrl:false}})
@@ -316,6 +316,11 @@ function actionForm(title,subtitle,fields,prepare){
     const {data,error}=await client.rpc('shadrop_owner_debit',{...cmd.args,request_key:id})
     if(error?.message==='balance_changed')throw Error('Баланс изменился. Открой профиль заново и проверь остаток.')
     if(error||!data?.ok)throw Error('Проверь историю действий перед повтором. Списание не подтверждено.')
+   }else if(cmd.action==='daily_reset'){
+    const {data,error}=await client.rpc('shadrop_owner_daily_case',cmd.args)
+    if(error?.message==='claim_changed')throw Error('Игрок уже открыл новый кейс. Проверь таймер заново.')
+    if(data?.available)throw Error('«Подарок дня» уже доступен.')
+    if(error||!data?.ok)throw Error('Сброс не подтверждён. Проверь журнал действий.')
    }else if(cmd.action==='createPromo'){
     const {data,error}=await client.rpc('shadrop_owner_promos',{op:'create',payload:cmd.payload})
     if(error?.code==='23505')throw Error('Такой промокод уже существует.')

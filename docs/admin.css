@@ -505,7 +505,7 @@ dialog .risk-card li {display:grid}
 .player-balance img {width:.9em;height:.9em}
 .player-dates {margin-top:16px;gap:8px 24px}
 .player-dates b {color:#dae0eb;font-weight:550;white-space:nowrap;margin-left:4px}
-#dashboard #players .identity-card .commands {display:flex;gap:8px;margin:16px 0 0}
+#dashboard #players .identity-card .commands {display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}
 #dashboard #players .commands button {border-radius:8px;padding:10px 15px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 #dashboard #players .commands .danger {margin-left:auto;background:#ff617014;color:#ff8c95}
 #dashboard #players .identity-card>.facts:not(:empty) {
@@ -550,6 +550,7 @@ dialog .risk-card li {display:grid}
   .player-dates span {display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;font-size:12px}
   #dashboard #players .identity-card .commands {display:grid;grid-template-columns:1fr 1fr}
   #dashboard #players .commands button {width:100%;font-size:12px;padding:10px 2px}
+  #dashboard #players .commands .danger:last-child:nth-child(odd) {grid-column:1/-1}
   #dashboard #players .commands button .work-icon {display:none}
   #dashboard #players .identity-card>.facts:not(:empty) {grid-template-columns:1fr 1fr}
   #dashboard #players .identity-card>.facts strong {font-size:16px}

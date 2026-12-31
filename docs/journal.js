@@ -2,7 +2,7 @@ import {permissionNote} from './permissions.js?v=1'
 import {periodPicker,icon} from './overview.js?v=ui6'
 import {pagination} from './pagination.js?v=1'
 
-const kinds={permissions:'Права сотрудника',reply:'Ответ в поддержке',status:'Статус обращения',block:'Доступ игрока',
+const kinds={daily_reset:'Сброс «Подарка дня»',permissions:'Права сотрудника',reply:'Ответ в поддержке',status:'Статус обращения',block:'Доступ игрока',
  credit:'Начисление',debit:'Списание',gift:'Выдача подарка',maintenance:'Техработы'}
 
 export async function journal(client,root,valid,members,labels){

@@ -7,7 +7,7 @@ import {playerHistory} from './payments.js?v=ui6'
 const get=id=>document.getElementById(id)
 const stamp=time=>new Date(time).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})
 const usd=n=>(n/100).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+' $'
-const types={debit:'Списание',level_reward:'Награда уровня',sale:'Продажа подарка',credit:'Начисление',block:'Доступ',gift:'Подарок',status:'Статус заявки',reply:'Ответ',admin_credit:'Начисление',registered:'Регистрация',login:'Вход',deposit:'Пополнение',withdraw:'Вывод',win:'Выигрыш',stake:'Ставка'}
+const types={daily_reset:'Сброс «Подарка дня»',debit:'Списание',level_reward:'Награда уровня',sale:'Продажа подарка',credit:'Начисление',block:'Доступ',gift:'Подарок',status:'Статус заявки',reply:'Ответ',admin_credit:'Начисление',registered:'Регистрация',login:'Вход',deposit:'Пополнение',withdraw:'Вывод',win:'Выигрыш',stake:'Ставка'}
 function node(tag,text){
  const x=document.createElement(tag)
  if(text!=null)x.textContent=String(text)
@@ -342,7 +342,24 @@ export async function loadPlayers(client,view,valid,owner,actionForm,can){
     })
     debit.disabled=!player.balance_thirds
     debit.prepend(document.createTextNode('− '))
-    tools.append(credit,debit,gift,block)
+    const daily=button('Подарок дня',async()=>{
+     daily.disabled=true
+     try{
+      const {data,error}=await client.rpc('shadrop_owner_daily_case',{player_id:selected})
+      if(!valid())return
+      if(error||!data)throw Error()
+      if(data.available){status.textContent='«Подарок дня» уже доступен';return}
+      if(!data.claim||!data.nextAt)throw Error()
+      actionForm('Сбросить «Подарок дня»?',person,
+       '<p>Игрок сможет открыть кейс сейчас, без ожидания до '+stamp(data.nextAt)+'. Приз выдаётся при открытии.</p>',
+       ()=>({action:'daily_reset',args:{player_id:selected,expected_claim:data.claim}}))
+     }catch{if(valid())status.textContent='Не удалось проверить таймер «Подарка дня».'}
+     finally{daily.disabled=false}
+    })
+    daily.insertAdjacentHTML('afterbegin',icon('reset'))
+    daily.title='Сбросить «Подарок дня»'
+    daily.setAttribute('aria-label',daily.title)
+    tools.append(credit,debit,gift,daily,block)
     info.append(tools)
    }
    if(showStats)info.append(stats)
